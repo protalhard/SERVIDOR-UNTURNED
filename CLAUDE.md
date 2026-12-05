@@ -14,6 +14,10 @@ Leia antes de mexer. Responda ao dono (Pedro) em português, simples e direto.
 - `unturned-sync.timer` a cada 5 min: `git reset --hard origin/main` e roda `scripts/aplicar.sh` (dll, site, bot, permissões).
 - O jogo NÃO reinicia sozinho com dll nova: entra no reinício diário (07:00 Brasília) ou quando pedirem.
 - Reiniciar já (com SteamCMD): some 1 no número de `server-files/ATUALIZAR-JOGO`. Cai ~20-60 s.
+  Avisa de minuto em minuto por `server-files/REINICIO-AVISO-MINUTOS` (1-30) antes de desligar.
+- Motivo do reinício: `server-files/MOTIVO-REINICIO.txt` (linha 1 = motivo, demais = correções). Sai no chat nos avisos
+  (manual, diário e /adm) e quem entra nas 3 h depois vê "O que mudou". Depois de mostrado não repete; texto novo = mostra de novo.
+- Loja: veículo paga com o bolso e o que faltar sai do banco (heli de $90.000 não cabia em notas).
 - `dz-update-jogo.timer` (10 min) compara o build da Steam com o instalado; saiu versão nova, avisa e atualiza sozinho.
 - Status ao vivo: `https://dayz.snaplag.com.br/api/status` (o plugin grava status.json a cada 15 s; >90 s parado = offline).
 - Caminhos na VPS: repo `/home/unturned/repo`, jogo `/home/unturned/server`, servidor `Servers/dayz`, unidade `unturned.service`.

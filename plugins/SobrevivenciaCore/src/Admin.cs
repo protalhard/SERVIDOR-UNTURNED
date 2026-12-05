@@ -812,6 +812,7 @@ namespace SobrevivenciaCore
             reinicioEm = Time.realtimeSinceStartup + (float)falta; ultimoAvisoReinicio = -1;
             Rocket.Core.Logging.Logger.Log($"[ADMIN] reinicio diario marcado pras {S.ReinicioDiario} (Brasilia)");
             Chat.Todos(Chat.Cor(S.CorPerigo, Chat.Forte($"REINICIO DIARIO AS {S.ReinicioDiario} (em {Math.Max(1, (int)Math.Round(falta / 60))} min).")) + Chat.Cor(S.CorApagada, " Volta em 1 a 2 minutos."));
+            MotivoReinicio.Anunciar();
         }
 
         void TickReinicio()
@@ -825,9 +826,12 @@ namespace SobrevivenciaCore
                 Chat.Todos(Chat.Cor(S.CorPerigo, Chat.Forte($"O SERVIDOR VAI REINICIAR EM {resta / 60} MINUTOS.")) + Chat.Cor(S.CorApagada, " Guarde suas coisas. Volta em 1 a 2 minutos."));
             if (resta == 60 || resta == 30 || resta == 10 || (resta > 0 && resta <= 5))
                 Chat.Todos(Chat.Cor(S.CorPerigo, Chat.Forte($"O SERVIDOR VAI REINICIAR EM {resta}s.")) + Chat.Cor(S.CorApagada, " Volta em 1 a 2 minutos."));
+            // motivo e correções (server-files/MOTIVO-REINICIO.txt) junto dos avisos de 5 min e 1 min
+            if (resta == 300 || resta == 60) MotivoReinicio.Anunciar();
             if (resta > 0) return;
             reinicioEm = -1;
             try { Stats.Salvar(true); Cofres.SalvarTodos(); SaveManager.save(); } catch (Exception ex) { Rocket.Core.Logging.Logger.LogException(ex); }
+            MotivoReinicio.MarcarMostrado();
             Provider.shutdown(0, "Reiniciando. Volta em 1 a 2 minutos.");
         }
 

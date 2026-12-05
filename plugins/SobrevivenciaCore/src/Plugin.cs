@@ -177,6 +177,7 @@ namespace SobrevivenciaCore
             BoasVindas(p);
             StartCoroutine(Depois(4f, p, () => AoEntrarFaccao(p)));
             StartCoroutine(Depois(8f, p, () => AvisarRaidAoEntrar(p)));
+            StartCoroutine(Depois(12f, p, () => MotivoReinicio.AoEntrar(p)));
             BuscarAvatar(id);
             StartCoroutine(Depois(3f, p, () => MostrarHud(p)));
             StartCoroutine(Depois(6f, p, () => MarcarSafeNoMapa(p)));

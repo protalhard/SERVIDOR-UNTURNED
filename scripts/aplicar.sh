@@ -66,6 +66,16 @@ if [ -f "$REPO/server-files/admins.txt" ] && [ -d "$PLUG" ] && ! cmp -s "$REPO/s
   echo "admins atualizados"
 fi
 
+# 2c2) Motivo do próximo reinício (server-files/MOTIVO-REINICIO.txt: linha 1 = motivo, as outras = correções).
+#      Vai pra pasta do plugin, que manda no chat junto dos avisos de reinício. Quando o servidor desliga, vira
+#      motivo_reinicio_mostrado.txt; só volta a ser copiado se o texto mudar (não repete o mesmo motivo).
+M="$REPO/server-files/MOTIVO-REINICIO.txt"
+if [ -f "$M" ] && [ -d "$PLUG" ] && grep -qv '^[[:space:]]*\(#.*\)\?$' "$M" \
+   && ! cmp -s "$M" "$PLUG/motivo_reinicio.txt" && ! cmp -s "$M" "$PLUG/motivo_reinicio_mostrado.txt"; then
+  install -o unturned -g unturned -m 644 "$M" "$PLUG/motivo_reinicio.txt"
+  echo "motivo do proximo reinicio atualizado"
+fi
+
 # 2d) Restaurar o chão das safes: mudar o número em server-files/RESTAURAR-SAFE tira o Structures.dat dos backups
 #     (/home/unturned/backups, os 4 mais novos) pra pasta restaurar_safe do plugin; o plugin escolhe o backup com mais
 #     peças dentro das safes e põe de volta só o que sumiu (resultado em restaurar_safe/resultado.txt).
