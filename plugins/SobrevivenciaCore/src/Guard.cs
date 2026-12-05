@@ -125,6 +125,7 @@ namespace SobrevivenciaCore
                 if (S.GuardLigado) foreach (var sp in Provider.clients) ChecarMovimento(sp);
                 if (Time.realtimeSinceStartup >= proxExportar) { proxExportar = Time.realtimeSinceStartup + 30f; ExportarBanidos(); }
                 LerComandosAdmin();
+                TickInventarios();
                 TickVotacao();
             }
             catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
@@ -643,6 +644,8 @@ namespace SobrevivenciaCore
             {
                 var c = l.Split('\t');
                 if (c.Length < 3 || !ulong.TryParse(c[1], out var alvo) || !ulong.TryParse(c[2], out var quem)) continue;
+                // inventário do jogador pelo painel (InventarioSite.cs)
+                if (ComandoInventario(c[0], alvo, quem, c.Length > 4 ? c[4] : "")) continue;
                 // VIP pago no site (Pix aprovado): quem = 0, texto = pacote|escolha|pagamento
                 if (c[0] == "vip")
                 {

@@ -20,12 +20,14 @@
     banir: ["Banir por Steam ID", "Funciona com o jogador online ou offline."], logs: ["Logs", "Ações da staff, anti-cheat e raids."],
     staff: ["Staff", "Quem é da staff e o que cada um pode fazer."],
     faccoes: ["Facções", "Todas as facções: membros, cofre e quando alguém entrou pela última vez."],
+    inventario: ["Inventário", "Veja o inventário de quem está online, retire itens, dê itens, veículos e dinheiro."],
     economia: ["Economia", "Todo o dinheiro do jogo e os ajustes de preço. Atualiza a cada 2 minutos."],
     estatisticas: ["Estatísticas", "Quantos jogam, em que horário, quanto tempo e quantos novatos voltam."],
     vendas: ["Vendas VIP (Pix)", "Token do Mercado Pago e os VIPs vendidos pelo site."],
     servidor: ["Configurações do jogo", "Loot, zumbis, animais, carros e regras. Vale quando o servidor reinicia."] };
 
   const ICONES = {
+    mochila: '<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M5 9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11H5zM9 13h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     dinheiro: '<path d="M2 6h20v12H2zm2 2v8h16V8zm8 1.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM5 9h2v2H5zm12 4h2v2h-2z"/>',
     painel: '<path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/>',
     msg: '<path d="M4 4h16v12H7l-3 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
@@ -912,6 +914,336 @@
     E.replaceChildren(...partes);
   }
 
+  // ---------------- INVENTÁRIO (ver, retirar, dar item/veículo, dinheiro) ----------------
+  // O plugin grava o inventário a cada 2 s enquanto a aba está aberta. Itens e roupas viram "chaves":
+  // "pagina,x,y,id" (grades e armas) ou "r,slot,id" (roupa). É isso que vai pro plugin na retirada.
+  const INV = { sel: "", nomeSel: "", dados: null, online: [], ret: [], acao: "retirar", cat: null, catItem: null, catVeic: null,
+    buscaJog: "", buscaItem: "", buscaVeic: "", arrastando: false, timer: 0, montado: false };
+  const SLOTS_ROUPA = [["chapeu", "Chapéu", 150, 0], ["oculos", "Óculos", 0, 10], ["mascara", "Máscara", 300, 10],
+    ["camisa", "Camisa", 0, 130], ["colete", "Colete", 300, 130], ["pagina0", "Primária", 0, 250], ["mochila", "Mochila", 300, 250],
+    ["pagina1", "Secundária", 0, 370], ["calca", "Calça", 300, 370]];
+  const CELULA = 38;
+  const fmtR = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR");
+  function fotoItem(id, classe) {
+    const i = el("img", { src: "/icones/" + id + ".png?f=0", alt: "", loading: "lazy", class: classe || "" });
+    i.addEventListener("error", () => { i.replaceWith(el("span", { class: "inv-semfoto" }, String(id))); });
+    return i;
+  }
+  function fotoVeiculo(v) {
+    const tipo = /PLANE|HELI/.test(v.tipo || "") ? (v.tipo === "PLANE" ? "aviao" : "heli") : /BOAT/.test(v.tipo || "") ? "barco" : "carro";
+    const desenhos = {
+      carro: '<path d="M8 34l6-12 22-4 14-10h34l16 12 12 4v10z" fill="#2a2c31" stroke="#FF7A2E" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="36" r="8" fill="#0d0e10" stroke="#C9CDD3" stroke-width="2"/><circle cx="92" cy="36" r="8" fill="#0d0e10" stroke="#C9CDD3" stroke-width="2"/>',
+      heli: '<path d="M10 6h100M60 6v8" stroke="#C9CDD3" stroke-width="2"/><path d="M30 18h44l12 10-6 10H38c-8 0-12-6-8-20zM86 26h26l4-6" fill="#2a2c31" stroke="#FF7A2E" stroke-width="2" stroke-linejoin="round"/><path d="M36 44h44" stroke="#C9CDD3" stroke-width="2"/>',
+      aviao: '<path d="M6 26h96l12-6v12l-12-2H6z M44 26l-10-18h10l20 18M44 28l-10 16h10l20-16" fill="#2a2c31" stroke="#FF7A2E" stroke-width="2" stroke-linejoin="round"/>',
+      barco: '<path d="M6 26h108l-14 16H22z" fill="#2a2c31" stroke="#FF7A2E" stroke-width="2" stroke-linejoin="round"/><path d="M40 26v-12h30l8 12" fill="none" stroke="#C9CDD3" stroke-width="2"/>' };
+    const caixa = el("span", { class: "inv-veic-foto" });
+    const i = el("img", { src: "/icones/v" + v.id + ".png?f=0", alt: "", loading: "lazy" });
+    i.addEventListener("error", () => {
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      s.setAttribute("viewBox", "0 0 120 50"); s.setAttribute("aria-hidden", "true");
+      s.innerHTML = desenhos[tipo]; // desenhos fixos daqui do código
+      i.replaceWith(s);
+    });
+    caixa.append(i);
+    return caixa;
+  }
+  const chaveItem = (pg, it) => `${pg},${it.x},${it.y},${it.id}`;
+  function nomeQualidade(it) { return `${it.nome} · ID ${it.id}` + (it.qtd ? ` · ${it.qtd}/${it.max}` : "") + ` · ${it.qualidade}%`; }
+  function arrastavel(no, chave, info) {
+    no.draggable = true;
+    no.addEventListener("dragstart", (e) => { INV.arrastando = true; e.dataTransfer.setData("text/plain", chave); e.dataTransfer.effectAllowed = "move"; INV.arrastavelInfo = info; });
+    no.addEventListener("dragend", () => { INV.arrastando = false; });
+    no.addEventListener("click", () => mandarPraRetirada(chave, info));
+  }
+  function mandarPraRetirada(chave, info) {
+    if (INV.ret.some((r) => r.chave === chave)) return;
+    INV.ret.push({ chave, ...info });
+    INV.acao = "retirar";
+    desenharInvMeio(); desenharInvAcoes();
+  }
+  function devolver(chave) { INV.ret = INV.ret.filter((r) => r.chave !== chave); desenharInvMeio(); desenharInvAcoes(); }
+  function alvoDeSoltar(no, aoSoltar) {
+    no.addEventListener("dragover", (e) => { e.preventDefault(); no.classList.add("inv-sobre"); });
+    no.addEventListener("dragleave", () => no.classList.remove("inv-sobre"));
+    no.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); no.classList.remove("inv-sobre"); INV.arrastando = false; aoSoltar(e.dataTransfer.getData("text/plain")); });
+  }
+
+  function montarInventario() {
+    const E = $("#inventario");
+    const busca = el("input", { type: "search", placeholder: "Buscar jogador", "aria-label": "Buscar jogador" });
+    busca.addEventListener("input", () => { INV.buscaJog = busca.value; desenharInvJogadores(); });
+    const meio = el("div", { class: "inv-meio", id: "inv-meio" });
+    alvoDeSoltar(meio, devolver);
+    E.replaceChildren(
+      el("aside", { class: "inv-jogs adm-bloco" }, el("p", { class: "inv-rotulo", id: "inv-nonline" }, "ONLINE"), busca, el("div", { id: "inv-lista-jogs", class: "inv-lista-jogs" })),
+      meio,
+      el("section", { class: "inv-acoes adm-bloco", id: "inv-acoes" }));
+    INV.montado = true;
+  }
+  function desenharInvJogadores() {
+    const b = INV.buscaJog.trim().toLowerCase();
+    const l = INV.online.filter((j) => !b || (j.nome || "").toLowerCase().includes(b) || j.id.includes(b));
+    $("#inv-nonline").textContent = `ONLINE AGORA · ${INV.online.length}`;
+    $("#inv-lista-jogs").replaceChildren(...(l.length ? l.map((j) => el("button", { class: "inv-jog" + (j.id === INV.sel ? " ativa" : ""), onclick: () => escolherJogador(j) },
+      el("span", { class: "inv-ponto" }), el("b", {}, j.nome), el("small", {}, j.patente || ""))) : [vazio(INV.online.length ? "Ninguém com esse nome." : "Ninguém online agora.")]));
+  }
+  function escolherJogador(j) {
+    INV.sel = j.id; INV.nomeSel = j.nome; INV.dados = null; INV.ret = [];
+    desenharInvJogadores(); desenharInvMeio(); desenharInvAcoes(); carregarInventario();
+  }
+  async function carregarOnline() {
+    try { const r = await api("/api/admin/inventario/online"); INV.online = r.jogadores || []; desenharInvJogadores(); }
+    catch (e) { aviso("Erro: " + e.message, true); }
+  }
+  async function carregarInventario() {
+    if (!INV.sel) return;
+    try {
+      const r = await api("/api/admin/inventario?steam=" + INV.sel);
+      const antes = JSON.stringify(INV.dados) + INV.offline;
+      if (r.jogador && r.jogador.id === INV.sel) INV.dados = r.jogador;
+      INV.offline = !r.online;
+      if (!INV.arrastando && antes !== JSON.stringify(INV.dados) + INV.offline) desenharInvMeio();
+      if (INV.acao === "dinheiro") desenharDinheiroValores();
+    } catch (e) { aviso("Erro: " + e.message, true); }
+  }
+  function cicloInventario() {
+    clearInterval(INV.timer);
+    INV.timer = setInterval(() => {
+      if (aba !== "inventario") { clearInterval(INV.timer); return; }
+      if (!document.hidden) carregarInventario();
+    }, 2500);
+    carregarOnline();
+  }
+
+  function desenharInvMeio() {
+    const M = $("#inv-meio");
+    if (!M) return;
+    if (!INV.sel) { M.replaceChildren(el("div", { class: "adm-bloco inv-vazio" }, vazio("Escolha um jogador online na lista."))); return; }
+    const d = INV.dados;
+    if (!d) { M.replaceChildren(el("div", { class: "adm-bloco inv-vazio" }, vazio(INV.offline ? `${INV.nomeSel} saiu do servidor.` : `Carregando o inventário de ${INV.nomeSel}… (o servidor precisa estar ligado)`))); return; }
+    const fora = new Set(INV.ret.map((r) => r.chave));
+    // grades: mãos, mochila, colete, camisa, calça
+    const grades = el("div", { class: "inv-grades adm-bloco" }, el("h2", {}, "Bolsos e mochila"));
+    for (const pg of d.paginas.filter((p) => p.pagina >= 2 && p.largura > 0 && p.altura > 0)) {
+      const usados = pg.itens.reduce((t, i) => t + i.w * i.h, 0);
+      const g = el("div", { class: "inv-grade", style: `width:${pg.largura * CELULA + 1}px;height:${pg.altura * CELULA + 1}px` });
+      for (const it of pg.itens) {
+        const k = chaveItem(pg.pagina, it);
+        if (fora.has(k)) continue;
+        const w = it.rot % 2 ? it.h : it.w, h = it.rot % 2 ? it.w : it.h;
+        const b = el("button", { class: "inv-item", title: nomeQualidade(it), "aria-label": it.nome,
+          style: `left:${it.x * CELULA + 2}px;top:${it.y * CELULA + 2}px;width:${w * CELULA - 3}px;height:${h * CELULA - 3}px` },
+          fotoItem(it.id, it.rot % 2 ? "inv-girado" : ""), it.qtd ? el("span", { class: "inv-qtd" }, String(it.qtd)) : null);
+        arrastavel(b, k, { nome: it.nome, id: it.id, onde: pg.nome });
+        g.append(b);
+      }
+      grades.append(el("div", { class: "inv-grade-caixa" }, el("p", { class: "inv-rotulo" }, el("span", {}, pg.nome), el("span", { class: "fraco" }, `${usados}/${pg.largura * pg.altura}`)), g));
+    }
+    // boneco
+    const boneco = el("div", { class: "inv-boneco" });
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 200 400"); s.setAttribute("aria-hidden", "true"); s.classList.add("inv-silhueta");
+    s.innerHTML = '<g fill="#16171a" stroke="#2a2c31" stroke-width="2"><circle cx="100" cy="42" r="28"/><path d="M62 82h76l14 110-20 4-8-70-4 92H80l-4-92-8 70-20-4z"/><path d="M78 210h44l6 180h-26l-2-140-2 140H72z"/></g>';
+    boneco.append(s);
+    for (const [slot, rotulo, x, y] of SLOTS_ROUPA) {
+      let it = null, k = "", onde = rotulo;
+      if (slot.startsWith("pagina")) {
+        const pg = d.paginas[Number(slot.slice(6))];
+        if (pg && pg.itens[0]) { it = pg.itens[0]; k = chaveItem(pg.pagina, it); }
+      } else {
+        const r = d.roupas.find((x) => x.slot === slot);
+        if (r && r.id) { it = r; k = `r,${slot},${r.id}`; }
+      }
+      const tem = it && !fora.has(k);
+      const caixa = tem ? el("button", { class: "inv-slot", title: nomeQualidade(it), "aria-label": rotulo + ": " + it.nome }, fotoItem(it.id))
+        : el("div", { class: "inv-slot vazio" }, "vazio");
+      if (tem) arrastavel(caixa, k, { nome: it.nome, id: it.id, onde });
+      boneco.append(el("div", { class: "inv-slot-caixa", style: `left:${x}px;top:${y}px` }, caixa, el("span", {}, rotulo)));
+    }
+    const stats = el("p", { class: "inv-stats" },
+      el("span", {}, "Vida ", el("b", {}, String(d.vida))), el("span", {}, "Comida ", el("b", {}, String(d.comida))),
+      el("span", {}, "Água ", el("b", {}, String(d.agua))), el("span", {}, "Bolso ", el("b", {}, fmtR(d.bolso))),
+      el("span", {}, "Banco ", el("b", {}, fmtR(d.banco))), el("span", { class: "fraco" }, "posição " + d.pos));
+    M.replaceChildren(grades, el("div", { class: "inv-centro" }, el("h2", {}, d.nome, " ", el("small", { class: "inv-online" }, INV.offline ? "saiu" : "● online")), boneco, stats));
+  }
+
+  function desenharInvAcoes() {
+    const A = $("#inv-acoes");
+    if (!A) return;
+    const abas = [["retirar", "Retirar"], ["dar", "Item"], ["veiculo", "Veículo"], ["kit", "Kit"], ["dinheiro", "Dinheiro"]];
+    const seg = el("div", { class: "adm-seg inv-seg" }, abas.map(([k, n]) => el("button", { class: INV.acao === k ? "ativa" : "", onclick: () => { INV.acao = k; desenharInvAcoes(); } },
+      n, k === "retirar" && INV.ret.length ? ` (${INV.ret.length})` : "")));
+    const corpo = { retirar: abaRetirar, dar: abaDarItem, veiculo: abaVeiculo, kit: abaKit, dinheiro: abaDinheiro }[INV.acao]();
+    A.replaceChildren(seg, ...(INV.sel ? [corpo] : [vazio("Escolha um jogador primeiro.")]));
+  }
+  async function esperarResultado(pedido) {
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      try {
+        const r = await api("/api/admin/inventario/resultado?pedido=" + encodeURIComponent(pedido));
+        if (!r.esperando) return r;
+      } catch { /* tenta de novo */ }
+    }
+    return { ok: false, texto: "o servidor não respondeu (está ligado?)" };
+  }
+  async function mandarAcao(acao, dadosAcao, botao) {
+    if (botao) botao.disabled = true;
+    try {
+      const r = await post("/api/admin/inventario", { acao, steam: INV.sel, dados: dadosAcao });
+      const res = await esperarResultado(r.pedido);
+      aviso((res.ok ? "Feito: " : "Não deu: ") + res.texto, !res.ok);
+      carregarInventario();
+      return res.ok;
+    } catch (e) { aviso("Erro: " + e.message, true); return false; }
+    finally { if (botao) botao.disabled = false; }
+  }
+  function abaRetirar() {
+    const caixa = el("div", { class: "inv-retirada" });
+    alvoDeSoltar(caixa, (k) => {
+      const info = INV.arrastavelInfo;
+      if (k && info) mandarPraRetirada(k, info);
+    });
+    if (!INV.ret.length) caixa.append(el("p", { class: "inv-dica" }, "Arraste os itens do boneco ou da mochila pra cá (ou clique neles)."));
+    for (const r of INV.ret) caixa.append(el("button", { class: "inv-ret-item", title: "Clique pra devolver", onclick: () => devolver(r.chave) },
+      fotoItem(r.id), el("span", {}, r.nome), el("small", {}, r.onde + " ✕")));
+    const temMochila = INV.ret.some((r) => /^r,(mochila|colete|camisa|calca),/.test(r.chave));
+    const botao = el("button", { class: "botao perigo", disabled: !INV.ret.length }, `Retirar ${INV.ret.length} ${INV.ret.length === 1 ? "item" : "itens"}`);
+    botao.addEventListener("click", async () => {
+      if (!confirm(`Retirar ${INV.ret.length} item(ns) de ${INV.nomeSel}? Some do inventário dele na hora.`)) return;
+      // roupas por último (o plugin também ordena), pra tirar o que está dentro antes
+      const dadosRet = INV.ret.map((r) => r.chave).join(";");
+      if (await mandarAcao("retirar", dadosRet, botao)) INV.ret = [];
+      desenharInvMeio(); desenharInvAcoes();
+    });
+    return el("div", { class: "inv-aba" }, caixa,
+      temMochila ? el("p", { class: "inv-alerta" }, "Tirar mochila, colete, camisa ou calça: o que estiver dentro e não estiver na caixa cai no chão do lado dele.") : null,
+      botao, INV.ret.length ? el("button", { class: "botao fantasma pequeno", onclick: () => { INV.ret = []; desenharInvMeio(); desenharInvAcoes(); } }, "Devolver tudo") : null);
+  }
+  async function carregarCatalogo() {
+    if (INV.cat) return INV.cat;
+    try { INV.cat = await api("/api/admin/inventario/catalogo"); } catch (e) { aviso("Erro: " + e.message, true); INV.cat = { itens: [], veiculos: [] }; }
+    return INV.cat;
+  }
+  function filtrar(lista, busca) {
+    const b = busca.trim().toLowerCase();
+    if (!b) return lista;
+    return lista.filter((x) => (x.nome || "").toLowerCase().includes(b) || String(x.id) === b || String(x.id).startsWith(b));
+  }
+  const TIPOS_ITEM = { GUN: "Arma", MELEE: "Corpo a corpo", MAGAZINE: "Munição", SIGHT: "Mira", BARREL: "Cano", GRIP: "Empunhadura", TACTICAL: "Tático",
+    FOOD: "Comida", WATER: "Bebida", MEDICAL: "Médico", SHIRT: "Camisa", PANTS: "Calça", HAT: "Chapéu", VEST: "Colete", BACKPACK: "Mochila",
+    MASK: "Máscara", GLASSES: "Óculos", THROWABLE: "Granada", BARRICADE: "Construção", STRUCTURE: "Construção", SUPPLY: "Material", TOOL: "Ferramenta",
+    FUEL: "Combustível", TRAP: "Armadilha", STORAGE: "Baú", GENERATOR: "Gerador" };
+  function abaDarItem() {
+    const caixa = el("div", { class: "inv-aba" });
+    const previa = el("div", { class: "inv-previa" });
+    const grade = el("div", { class: "inv-cat" });
+    const busca = el("input", { type: "search", placeholder: "ex.: maple, 363, kit", value: INV.buscaItem });
+    const qtd = el("input", { type: "number", min: "1", max: "100", value: "1" });
+    const botao = el("button", { class: "botao", disabled: true }, "Escolha um item");
+    function desenharPrevia() {
+      const it = INV.catItem;
+      if (!it) { previa.replaceChildren(el("p", { class: "inv-dica" }, "Clique num item pra ver antes de dar.")); botao.disabled = true; botao.textContent = "Escolha um item"; return; }
+      previa.replaceChildren(el("span", { class: "inv-previa-foto" }, fotoItem(it.id)),
+        el("div", {}, el("b", {}, it.nome), el("small", {}, `ID ${it.id} · ${TIPOS_ITEM[it.tipo] || it.tipo}`), el("small", {}, `ocupa ${it.w}×${it.h} slots`)));
+      botao.disabled = false; botao.textContent = "Dar " + it.nome;
+    }
+    function desenharGrade() {
+      const l = filtrar(INV.cat ? INV.cat.itens : [], INV.buscaItem).slice(0, 60);
+      grade.replaceChildren(...(INV.cat ? (l.length ? l.map((it) => el("button", { class: "inv-cat-item" + (INV.catItem && INV.catItem.id === it.id ? " ativa" : ""), title: `${it.nome} (ID ${it.id})`,
+        onclick: () => { INV.catItem = it; desenharPrevia(); desenharGrade(); } }, fotoItem(it.id), el("span", {}, it.nome))) : [vazio("Nenhum item com esse nome.")]) : [vazio("Carregando a lista de itens…")]));
+    }
+    busca.addEventListener("input", () => { INV.buscaItem = busca.value; desenharGrade(); });
+    botao.addEventListener("click", async () => {
+      const it = INV.catItem, n = Math.max(1, Math.min(100, Number(qtd.value) || 1));
+      if (!it || !confirm(`Dar ${n}x ${it.nome} pra ${INV.nomeSel}?`)) return;
+      await mandarAcao("dar", `${it.id},${n}`, botao);
+    });
+    desenharPrevia(); desenharGrade();
+    if (!INV.cat) carregarCatalogo().then(() => { if (INV.acao === "dar") desenharGrade(); });
+    caixa.append(previa, el("label", { class: "adm-campo" }, "Buscar item (nome ou ID)", busca), grade,
+      el("div", { class: "inv-linha" }, el("label", { class: "adm-campo inv-qtd-campo" }, "Qtd.", qtd), botao));
+    return caixa;
+  }
+  function abaVeiculo() {
+    const caixa = el("div", { class: "inv-aba" });
+    const lista = el("div", { class: "inv-veics" });
+    const busca = el("input", { type: "search", placeholder: "Buscar veículo (nome ou ID)", value: INV.buscaVeic, "aria-label": "Buscar veículo" });
+    const botao = el("button", { class: "botao", disabled: !INV.catVeic }, INV.catVeic ? "Dar " + INV.catVeic.nome : "Escolha um veículo");
+    const nomeTipo = { PLANE: "avião", HELICOPTER: "helicóptero", BOAT: "barco", CAR: "carro", TRAIN: "trem", BLIMP: "dirigível" };
+    function desenharLista() {
+      const l = filtrar(INV.cat ? INV.cat.veiculos : [], INV.buscaVeic).slice(0, 60);
+      lista.replaceChildren(...(INV.cat ? (l.length ? l.map((v) => el("button", { class: "inv-veic" + (INV.catVeic && INV.catVeic.id === v.id ? " ativa" : ""),
+        onclick: () => { INV.catVeic = v; botao.disabled = false; botao.textContent = "Dar " + v.nome; desenharLista(); } },
+        fotoVeiculo(v), el("b", {}, v.nome), el("small", {}, `ID ${v.id} · ${nomeTipo[v.tipo] || (v.tipo || "").toLowerCase()}`))) : [vazio("Nenhum veículo com esse nome.")]) : [vazio("Carregando…")]));
+    }
+    busca.addEventListener("input", () => { INV.buscaVeic = busca.value; desenharLista(); });
+    botao.addEventListener("click", async () => {
+      const v = INV.catVeic;
+      if (!v || !confirm(`Dar ${v.nome} pra ${INV.nomeSel}? Nasce do lado dele, trancado no nome dele.`)) return;
+      await mandarAcao("veiculo", String(v.id), botao);
+    });
+    desenharLista();
+    if (!INV.cat) carregarCatalogo().then(() => { if (INV.acao === "veiculo") desenharLista(); });
+    caixa.append(busca, lista, el("p", { class: "inv-dica" }, "Nasce do lado dele, já trancado no nome dele."), botao);
+    return caixa;
+  }
+  function abaKit() {
+    const caixa = el("div", { class: "inv-aba" });
+    const lista = el("div", { class: "inv-kits" });
+    const botao = el("button", { class: "botao", disabled: !INV.catKit }, INV.catKit ? "Dar o kit " + INV.catKit.nome : "Escolha um kit");
+    function desenharLista() {
+      const l = INV.cat ? INV.cat.kits || [] : [];
+      lista.replaceChildren(...(INV.cat ? (l.length ? l.map((k) => el("button", { class: "inv-kit" + (INV.catKit && INV.catKit.nome === k.nome ? " ativa" : ""),
+        onclick: () => { INV.catKit = k; botao.disabled = false; botao.textContent = "Dar o kit " + k.nome; desenharLista(); } },
+        el("b", {}, k.nome), k.descricao ? el("small", {}, k.descricao) : null,
+        el("span", { class: "inv-kit-itens" }, k.itens.slice(0, 12).map((i) => el("span", { class: "inv-kit-item", title: `${i.qtd}x ${i.nome} (ID ${i.id})` }, fotoItem(i.id), i.qtd > 1 ? el("em", {}, "x" + i.qtd) : null))),
+        k.itens.length > 12 ? el("small", {}, `+${k.itens.length - 12} itens`) : null)) : [vazio("Nenhum kit no servidor.")]) : [vazio("Carregando…")]));
+    }
+    botao.addEventListener("click", async () => {
+      const k = INV.catKit;
+      if (!k || !confirm(`Dar o kit ${k.nome} pra ${INV.nomeSel}? Não conta a espera do kit.`)) return;
+      await mandarAcao("kit", k.nome, botao);
+    });
+    desenharLista();
+    if (!INV.cat) carregarCatalogo().then(() => { if (INV.acao === "kit") desenharLista(); });
+    caixa.append(lista, el("p", { class: "inv-dica" }, "Se não couber tudo, ele pega o resto com /kit nome."), botao);
+    return caixa;
+  }
+  function desenharDinheiroValores() {
+    const d = INV.dados;
+    const b = $("#inv-din-bolso"), c = $("#inv-din-banco");
+    if (b) b.textContent = d ? fmtR(d.bolso) : "…";
+    if (c) c.textContent = d ? fmtR(d.banco) : "…";
+  }
+  function abaDinheiro() {
+    const valor = el("input", { type: "number", min: "1", step: "1", value: "500" });
+    const ir = (onde, sinal, rotulo) => {
+      const b = el("button", { class: sinal < 0 ? "botao perigo" : "botao fantasma" }, rotulo);
+      b.addEventListener("click", async () => {
+        const v = Math.floor(Number(valor.value) || 0);
+        if (v <= 0) { aviso("Coloque um valor.", true); return; }
+        if (!confirm(`${rotulo}: ${fmtR(v)} de ${INV.nomeSel}?`)) return;
+        await mandarAcao("dinheiro", `${onde},${sinal * v}`, b);
+      });
+      return b;
+    };
+    const caixa = el("div", { class: "inv-aba" },
+      el("div", { class: "inv-din" }, el("span", {}, "Bolso (notas)"), el("b", { id: "inv-din-bolso" }, "…")),
+      el("div", { class: "inv-din" }, el("span", {}, "Banco"), el("b", { id: "inv-din-banco" }, "…")),
+      el("label", { class: "adm-campo" }, "Valor", valor),
+      el("div", { class: "inv-duas" }, ir("bolso", -1, "Tirar do bolso"), ir("banco", -1, "Tirar do banco")),
+      el("div", { class: "inv-duas" }, ir("bolso", 1, "Dar no bolso"), ir("banco", 1, "Dar no banco")),
+      el("p", { class: "inv-dica" }, "Do bolso some com as notas e o jogo devolve o troco. Se ele tiver menos, tira só o que tem."));
+    setTimeout(desenharDinheiroValores, 0);
+    return caixa;
+  }
+  function abrirInventario() {
+    if (!INV.montado) montarInventario();
+    desenharInvJogadores(); desenharInvMeio(); desenharInvAcoes();
+    cicloInventario();
+    if (INV.sel) carregarInventario();
+  }
+
   // ---------------- navegação e carga ----------------
   function abrir(nova) {
     aba = nova;
@@ -929,6 +1261,7 @@
     if (aba === "estatisticas") carregarEstatisticas();
     if (aba === "vendas") carregarVendas();
     if (aba === "servidor") carregarConfigJogo();
+    if (aba === "inventario") abrirInventario();
     if (aba === "mensagens" || aba === "wipe" || aba === "dashboard") carregarPainel();
   }
   function desenhar() {

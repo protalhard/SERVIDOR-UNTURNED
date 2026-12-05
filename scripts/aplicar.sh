@@ -195,6 +195,26 @@ if ! cmp -s "$REPO/scripts/dz-painel-exec.py" /usr/local/bin/dz-painel-exec.py; 
   install -m 755 "$REPO/scripts/dz-painel-exec.py" /usr/local/bin/dz-painel-exec.py
   echo "executor do painel atualizado"
 fi
+# 6c2) Reinício marcado pelo repositório: server-files/REINICIO-AGENDADO tem "AAAA-MM-DD HH:MM" (Brasília).
+#      Vira o acao.json do executor (avisa no chat a cada 30 min e 10/5/1 min antes, salva e reinicia).
+#      Só uma vez por texto; não passa por cima de um wipe/reinício marcado pelo painel.
+RA="$REPO/server-files/REINICIO-AGENDADO"
+if [ -f "$RA" ]; then
+  quando_txt=$(grep -v '^[[:space:]]*\(#.*\)\?$' "$RA" | head -n 1 | tr -d '\r')
+  if [ -n "$quando_txt" ] && [ "$quando_txt" != "$(cat "$ESTADO/reinicio_agendado" 2>/dev/null)" ]; then
+    quando=$(TZ=America/Sao_Paulo date -d "$quando_txt" +%s 2>/dev/null || echo 0)
+    if [ "$quando" -gt "$(date +%s)" ] && [ ! -f /home/unturned/dz-painel/acao.json ]; then
+      motivo=$(grep -v '^[[:space:]]*\(#.*\)\?$' "$REPO/server-files/MOTIVO-REINICIO.txt" 2>/dev/null | head -n 1 | tr -d '\r"\\')
+      printf '{"tipo":"reiniciar","quando":%s,"motivo":"%s","por":"0","porNome":"repositorio","criado":%s}\n' \
+        "$quando" "$motivo" "$(date +%s)" > /home/unturned/dz-painel/acao.json
+      chown unturned:unturned /home/unturned/dz-painel/acao.json
+      echo "reinicio marcado pra $quando_txt (Brasilia)"
+      echo "$quando_txt" > "$ESTADO/reinicio_agendado"
+    elif [ "$quando" -le "$(date +%s)" ]; then
+      echo "$quando_txt" > "$ESTADO/reinicio_agendado"
+    fi
+  fi
+fi
 pn=0
 for u in dz-painel.service dz-painel.timer; do
   if ! cmp -s "$REPO/scripts/$u" "/etc/systemd/system/$u"; then
