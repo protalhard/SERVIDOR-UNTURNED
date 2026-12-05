@@ -456,7 +456,15 @@ namespace SobrevivenciaCore
             int qtd = it.Veiculo ? 1 : e.Qtd;
             long preco = (long)it.Compra * qtd;
             long bolso = Dinheiro.NoBolso(p);
-            if (bolso < preco) { AvisoLoja(p, $"Dinheiro insuficiente: custa $ {preco:N0}, voce tem $ {bolso:N0} no bolso. Saque no ATM da safe.", false); return; }
+            // veículo (heli de $90.000 = 180 notas) não cabe no inventário: o que faltar no bolso sai do banco
+            long banco = it.Veiculo ? Banco.Saldo(Id(p)) : 0;
+            if (bolso + banco < preco)
+            {
+                AvisoLoja(p, it.Veiculo
+                    ? $"Dinheiro insuficiente: custa $ {preco:N0}, voce tem $ {bolso:N0} no bolso e $ {banco:N0} no banco."
+                    : $"Dinheiro insuficiente: custa $ {preco:N0}, voce tem $ {bolso:N0} no bolso. Saque no ATM da safe.", false);
+                return;
+            }
             if (it.Veiculo)
             {
                 var asset = Assets.find(EAssetType.VEHICLE, it.Id) as VehicleAsset;
@@ -467,26 +475,30 @@ namespace SobrevivenciaCore
                 // avião nasce na cabeceira da pista, virado pra ela
                 if (asset.engine == EEngine.PLANE && (e.Loja.AX != 0 || e.Loja.AZ != 0))
                 { onde = new Vector3(e.Loja.AX, e.Loja.AY, e.Loja.AZ); giro = e.Loja.AR; }
-                if (!Dinheiro.Pagar(p, preco)) { AvisoLoja(p, "Dinheiro insuficiente.", false); return; }
+                long doBolso = Math.Min(bolso, preco), doBanco = preco - doBolso;
+                if (doBanco > Banco.Saldo(Id(p))) { AvisoLoja(p, "Dinheiro insuficiente.", false); return; }
+                if (doBolso > 0 && !Dinheiro.Pagar(p, doBolso)) { AvisoLoja(p, "Dinheiro insuficiente.", false); return; }
+                if (doBanco > 0) Banco.Somar(Id(p), -doBanco);
+                string pago = doBanco > 0 ? $" (${doBolso:N0} do bolso + ${doBanco:N0} do banco)" : "";
                 if (GaragemAtiva)
                 {
                     // vai pra garagem: o jogador tira no TERMINAL (vaga, heliponto ou pista)
                     GuardarComprado(p, asset);
                     var onde2 = TipoVeiculo(asset) == "heli" ? "no terminal do heliponto" : TipoVeiculo(asset) == "aviao" ? "no terminal do heliponto" : "no terminal do estacionamento";
-                    AvisoLoja(p, $"{asset.vehicleName} foi pra sua GARAGEM. Tire {onde2}.", true);
-                    Rocket.Core.Logging.Logger.Log($"[LOJA] {p.CharacterName} comprou veiculo {asset.vehicleName} por {preco} (garagem)");
+                    AvisoLoja(p, $"{asset.vehicleName} foi pra sua GARAGEM{pago}. Tire {onde2}.", true);
+                    Rocket.Core.Logging.Logger.Log($"[LOJA] {p.CharacterName} comprou veiculo {asset.vehicleName} por {preco} (garagem, banco {doBanco})");
                     LT(p, "Loja_Dinheiro", C(Verde, "$ " + Dinheiro.NoBolso(p).ToString("N0")) + C(Cinza, " no bolso"));
                     return;
                 }
                 VehicleManager.spawnLockedVehicleForPlayerV2(asset, onde + Vector3.up * 3f, Quaternion.Euler(0, giro, 0), p.Player);
-                Rocket.Core.Logging.Logger.Log($"[LOJA] {p.CharacterName} comprou veiculo {asset.vehicleName} por {preco}");
+                Rocket.Core.Logging.Logger.Log($"[LOJA] {p.CharacterName} comprou veiculo {asset.vehicleName} por {preco} (banco {doBanco})");
             }
             else
             {
                 if (!Dinheiro.Pagar(p, preco)) { AvisoLoja(p, "Dinheiro insuficiente.", false); return; }
                 Itens.Dar(p, it.Id, qtd);
             }
-            AvisoLoja(p, $"Comprou {qtd}x {Chat.Limpar(NomeDe(it))} por $ {preco:N0}. Sobrou $ {bolso - preco:N0} no bolso.", true);
+            AvisoLoja(p, $"Comprou {qtd}x {Chat.Limpar(NomeDe(it))} por $ {preco:N0}. Sobrou $ {Dinheiro.NoBolso(p):N0} no bolso e $ {Banco.Saldo(Id(p)):N0} no banco.", true);
             LT(p, "Loja_Dinheiro", C(Verde, "$ " + Dinheiro.NoBolso(p).ToString("N0")) + C(Cinza, " no bolso"));
             PreencherDetalhe(p, e);
         }
