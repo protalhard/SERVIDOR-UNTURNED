@@ -674,7 +674,8 @@ namespace SobrevivenciaCore
                 // wipe pelo painel (só o dono): salvar o mundo e apagar as bases dos jogadores, mantendo as safes
                 if (c[0] == "salvar" || c[0] == "wipe_bases")
                 {
-                    if (!EhDono(quem)) { LogGuard($"COMANDO NEGADO do site: {c[0]} por {quem} (nao e dono)"); continue; }
+                    // quem = 0: o próprio servidor (executor do painel, reinício marcado) só pode salvar, não fazer wipe
+                    if (!EhDono(quem) && !(quem == 0 && c[0] == "salvar")) { LogGuard($"COMANDO NEGADO do site: {c[0]} por {quem} (nao e dono)"); continue; }
                     string r;
                     try { r = c[0] == "salvar" ? SalvarTudo() : WipeBases(); }
                     catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); r = "erro: " + e.Message; }
@@ -730,7 +731,8 @@ namespace SobrevivenciaCore
                 // anúncio no chat do jogo (painel do site, aba Mensagens): precisa de "Mundo" ou ser dono
                 if (c[0] == "anuncio")
                 {
-                    if (!EhDono(quem) && !(staff.TryGetValue(quem, out var ma) && ma.Perms.Contains("Mundo")))
+                    // quem = 0: aviso do próprio servidor (reinício marcado, atualização do jogo)
+                    if (quem != 0 && !EhDono(quem) && !(staff.TryGetValue(quem, out var ma) && ma.Perms.Contains("Mundo")))
                     { LogGuard($"COMANDO NEGADO do site: anuncio por {quem} (sem permissao Mundo)"); continue; }
                     var txt = Chat.Limpar(c.Length > 4 ? c[4] : "").Trim();
                     if (txt == "") continue;
