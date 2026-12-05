@@ -103,9 +103,10 @@ namespace SobrevivenciaCore
 
         public bool EhDono(ulong id) => (S.Donos ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries).Contains(id.ToString());
         public bool EhDono(UnturnedPlayer p) => p != null && EhDono(Id(p));
-        public bool EhStaff(UnturnedPlayer p) => p != null && (EhDono(p) || staff.ContainsKey(Id(p)));
+        public bool EhStaff(UnturnedPlayer p) => p != null && (EhDono(p) || EhAdminFixo(Id(p)) || staff.ContainsKey(Id(p)));
+        /// <summary>Dono e admins do admins.txt podem tudo; o resto da staff, só as permissões dela.</summary>
         public bool Pode(UnturnedPlayer p, string perm)
-            => EhDono(p) || (p != null && staff.TryGetValue(Id(p), out var m) && m.Perms.Contains(perm));
+            => EhDono(p) || (p != null && (EhAdminFixo(Id(p)) || (staff.TryGetValue(Id(p), out var m) && m.Perms.Contains(perm))));
 
         internal void LogAdmin(UnturnedPlayer adm, string acao)
         {
@@ -665,21 +666,27 @@ namespace SobrevivenciaCore
             {
                 var todas = new List<SpawnAsset>();
                 Assets.find(todas);
-                tabelaAirdrop = todas.FirstOrDefault(t => t.name != null && t.name.IndexOf("airdrop", StringComparison.OrdinalIgnoreCase) >= 0) ?? todas.FirstOrDefault();
+                // a tabela tem que dar item de verdade (com uma tabela vazia o baú ficava vazio quando o plugin não achava a caixa)
+                var comNome = todas.Where(t => t.name != null && t.name.IndexOf("airdrop", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                tabelaAirdrop = comNome.FirstOrDefault(t => SpawnTableTool.ResolveLegacyId(t, EAssetType.ITEM, () => "teste airdrop") != 0) ?? comNome.FirstOrDefault() ?? todas.FirstOrDefault();
+                Rocket.Core.Logging.Logger.Log("[Airdrop] tabela do aviao: " + tabelaAirdrop?.name);
             }
             if (tabelaAirdrop == null) { erro = "Nao achei tabela de airdrop no servidor."; return false; }
-            airdrops.Add(new AirdropPendente { Pos = onde, Kit = kit, Fim = Time.realtimeSinceStartup + 300f, Zumbis = zumbis < 0 ? S.AirdropZumbis : zumbis, JaExistiam = new HashSet<uint>(CaixasPerto(onde).Select(d => d.instanceID)) });
+            airdrops.Add(new AirdropPendente { Pos = onde, Kit = kit, Fim = Time.realtimeSinceStartup + 600f, Zumbis = zumbis < 0 ? S.AirdropZumbis : zumbis, JaExistiam = new HashSet<uint>(CaixasPerto(onde, RaioCaixaAirdrop).Select(d => d.instanceID)) });
             LevelManager.SpawnAirdrop(onde, tabelaAirdrop);
             Chat.TodosIcone("evento", Chat.Cor(S.CorDestaque, Chat.Forte("AIRDROP " + (titulo ?? kit.Nome).ToUpperInvariant() + " A CAMINHO!")) + Chat.Cor(S.CorApagada, " Olhe pro ceu."));
             RegistrarEvento("Airdrop " + Chat.Limpar(titulo ?? kit.Nome) + " perto de " + Chat.Limpar(RegiaoDe(onde)));
             return true;
         }
 
+        const float RaioCaixaAirdrop = 180f;
+
         static IEnumerable<BarricadeDrop> CaixasPerto(Vector3 pos, float raio = 80f)
         {
             if (!Regions.tryGetCoordinate(pos, out var rx, out var ry)) yield break;
-            for (int x = Math.Max(0, rx - 1); x <= Math.Min(Regions.WORLD_SIZE - 1, rx + 1); x++)
-                for (int y = Math.Max(0, ry - 1); y <= Math.Min(Regions.WORLD_SIZE - 1, ry + 1); y++)
+            int viz = raio > Regions.REGION_SIZE ? 2 : 1;
+            for (int x = Math.Max(0, rx - viz); x <= Math.Min(Regions.WORLD_SIZE - 1, rx + viz); x++)
+                for (int y = Math.Max(0, ry - viz); y <= Math.Min(Regions.WORLD_SIZE - 1, ry + viz); y++)
                     foreach (var d in BarricadeManager.regions[x, y].drops)
                     {
                         if (!(d.interactable is InteractableStorage) || d.model == null) continue;
@@ -695,7 +702,11 @@ namespace SobrevivenciaCore
             {
                 var ad = airdrops[i];
                 if (Time.realtimeSinceStartup > ad.Fim) { airdrops.RemoveAt(i); continue; }
-                var caixa = CaixasPerto(ad.Pos).FirstOrDefault(d => !ad.JaExistiam.Contains(d.instanceID));
+                // a caixa que caiu do avião (pode cair um pouco longe do ponto; vento e a força do paraquedas)
+                var novas = CaixasPerto(ad.Pos, RaioCaixaAirdrop).Where(d => !ad.JaExistiam.Contains(d.instanceID)).ToList();
+                var caixa = novas.Where(d => d.interactable?.GetComponent<CarepackageDestroy>() != null)
+                                 .OrderBy(d => (d.model.position - ad.Pos).sqrMagnitude).FirstOrDefault()
+                            ?? novas.OrderBy(d => (d.model.position - ad.Pos).sqrMagnitude).FirstOrDefault();
                 if (caixa == null) continue;
                 airdrops.RemoveAt(i);
                 try
@@ -710,7 +721,11 @@ namespace SobrevivenciaCore
                 catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
                 var st = (InteractableStorage)caixa.interactable;
                 st.items.clear();
-                foreach (var it in ConteudoAirdrop(ad.Kit))
+                var conteudo = ConteudoAirdrop(ad.Kit).Where(it => Itens.Existe(it.Id)).ToList();
+                // nunca deixa a caixa vazia: se o sorteio não deu nada, vem o kit de armas do airdrop automático
+                if (conteudo.Count == 0) conteudo = ConteudoAirdrop(new KitAirdrop { Nome = "auto:auto_armas" }).Where(it => Itens.Existe(it.Id)).ToList();
+                Rocket.Core.Logging.Logger.Log($"[Airdrop] caixa achada a {Vector3.Distance(caixa.model.position, ad.Pos):0} m do ponto: {conteudo.Count} itens ({ad.Kit?.Nome})");
+                foreach (var it in conteudo)
                 {
                     if (!Itens.Existe(it.Id)) continue;
                     for (int q = 0; q < it.Quantidade; q++)
