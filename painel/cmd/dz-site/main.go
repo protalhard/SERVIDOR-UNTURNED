@@ -94,6 +94,7 @@ func main() {
 	})
 	rotasMinimapa(mux, *pastaIcones)
 	rotasConfigJogo(mux)
+	rotasLootEventos(mux)
 	mux.HandleFunc("/api/status", apiStatus)
 	mux.HandleFunc("/api/ranking", apiRanking)
 	mux.HandleFunc("/api/kits", apiKits)

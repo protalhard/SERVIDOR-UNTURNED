@@ -260,6 +260,48 @@
 .adm-config-grade small { font-size: 12px; }
 .adm-config-grade .adm-campo { align-content: start; }
 
+/* Loot dos eventos (mesmo jeito do gerenciador de inventário: grade com foto, busca e arrastar) */
+.le { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.le-lado, .le-meio, .le-dir { background: var(--painel); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.le-lado { flex: 1 1 230px; max-width: 270px; gap: 6px; }
+.le-meio { flex: 2 1 440px; }
+.le-dir { flex: 1 1 320px; max-width: 400px; }
+.le h2 { font-size: 16px; }
+.le-rotulo { font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--fraco); margin: 0 4px 4px; }
+.le-ev { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px; border-bottom: 1px solid var(--borda); }
+.le-ev > b { color: var(--titulo); font-size: 15px; margin: 4px 6px; }
+.le-cx { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; min-height: 44px; border-radius: 10px;
+  border: 1px solid transparent; background: none; color: var(--texto); cursor: pointer; font: 600 14px var(--sans); }
+.le-cx:hover { background: rgba(255,255,255,.04); }
+.le-cx.ativa { border-color: var(--c); background: var(--c-10); color: var(--titulo); }
+.le-selo { margin-left: auto; font: 700 10px var(--mono); letter-spacing: .06em; padding: 3px 6px; border-radius: 6px; color: var(--fraco); background: rgba(255,255,255,.05); }
+.le-selo.meu { color: var(--sobre-c); background: var(--c2); }
+.le-topo { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.le-modos { display: flex; gap: 4px; background: #0d0e10; border-radius: 12px; padding: 4px; }
+.le-modos button { flex: 1; font: 700 13px var(--sans); padding: 10px 6px; min-height: 44px; border: 0; border-radius: 9px; cursor: pointer; background: none; color: var(--fraco); }
+.le-modos button.ativa { background: var(--c); color: var(--sobre-c); }
+.le-alvo { min-height: 260px; border: 2px dashed rgba(255,90,0,.45); border-radius: 12px; background: rgba(255,90,0,.04); padding: 10px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; align-content: start; }
+.le-alvo.sobre { border-color: var(--c); background: var(--c-10); }
+.le-alvo.apagada .le-item { opacity: .45; }
+.le-dica { grid-column: 1 / -1; margin: 80px auto; text-align: center; color: var(--fraco); }
+.le-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 6px; border-radius: 10px; min-height: 44px; min-width: 0;
+  border: 1px solid var(--borda2); background: rgba(38,40,46,.95); cursor: grab; color: inherit; font: inherit; }
+.le-item:hover, .le-item.ativa { border-color: var(--c); }
+.le-item.ativa { background: rgba(255,90,0,.14); }
+.le-item img { width: 100%; height: 48px; object-fit: contain; pointer-events: none; }
+.le-nome { font: 600 11px var(--sans); color: var(--titulo); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.le-qt { font: 700 10px var(--mono); color: var(--c2); }
+.le-id { font: 600 10px var(--mono); color: #5d636b; }
+.le-sel { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #0d0e10; border: 1px solid rgba(255,90,0,.35); border-radius: 14px; padding: 12px; }
+.le-sel-foto { width: 80px; height: 60px; flex: none; border-radius: 10px; background: #16171a; display: grid; place-items: center; padding: 6px; box-sizing: border-box; }
+.le-sel-foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.le-sel-nome { display: flex; flex-direction: column; gap: 2px; min-width: 140px; flex: 1; }
+.le-sel-nome b { color: var(--titulo); font-size: 16px; }
+.le-campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; width: 100px; }
+.le-botoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.le-cat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 560px; overflow-y: auto; align-content: start; }
+.le-cat > p, .le-cat > .botao { grid-column: 1 / -1; }
 /* aba Inventário (modelo B: lista de jogadores, bolsos/mochila, boneco e abas de ação) */
 .inv { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .inv-rotulo { display: flex; gap: 8px; margin: 0; font: 700 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fraco); }

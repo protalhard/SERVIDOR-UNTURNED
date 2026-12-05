@@ -61,6 +61,10 @@ perto (20-90 m) de um ponto de loot do mapa (`PontoDoHeli`), pra não cair na bo
 Vida das criaturas (`AjustarVida`, por reflexão no campo `health` do Animal, e sem regen): urso radioativo = vida do urso
 normal, infectados = vida do zumbi comum. Tiro/golpe em infectado usa o dano da arma contra ZUMBI (`AoBaterCriatura`),
 porque o dano contra animal é bem menor. O dano que eles dão não muda.
+Loot das caixas pelo site (`LootEventos.cs`, aba "Loot dos eventos" do painel, só o dono): o site grava `loot_eventos.json`
+na pasta do plugin, por caixa (`auto_helicrash`, `auto_helicrash2`, `auto_comboio`, `auto_evento`, `auto_armas`, `auto_equip`) com modo
+`sorteio` (como sempre), `fixo` (só os itens do site) ou `junto` (sorteio + itens do site), cada item com qtd e chance. O plugin relê
+quando o arquivo muda (vale no próximo evento, sem reiniciar). A busca usa o catálogo do inventário (`/api/admin/inventario/catalogo`).
 Criaturas (`Criaturas.cs`, /infectados [n] [ursos] | limpar): animais do mod DZ Menu 51310 infectado militar, 51312 infectado
 radioativo, 51311 urso radioativo. São animais (`AnimalManager.spawnAnimal`), então nascem em qualquer ponto, até sem área de zumbi.
 O pack sai de `AnimalManager.packs` pra não renascerem sozinhos; o plugin dá o loot na morte e radiação no golpe dos radioativos.
