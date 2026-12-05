@@ -1,0 +1,5 @@
+# Linha 1 = motivo do reinicio. As outras = correcoes/novidades (ate 5). Linhas com # sao ignoradas.
+# Aparece no chat antes do reinicio e pra quem entrar nas 3 h seguintes. Mudou o texto = mostra de novo.
+Atualizacao do plugin
+Compra de helicoptero e veiculo: o que faltar no bolso agora sai do banco
+Quem entrar depois do reinicio ve o que mudou no chat
