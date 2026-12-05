@@ -59,6 +59,42 @@ if [ -f "$REPO/server-files/max-jogadores.txt" ] && [ -f "$CMDS" ]; then
   fi
 fi
 
+# 2c) Admins de verdade (server-files/admins.txt -> pasta do plugin; o plugin dá admin do jogo na hora)
+PLUG="$INST/Rocket/Plugins/SobrevivenciaCore"
+if [ -f "$REPO/server-files/admins.txt" ] && [ -d "$PLUG" ] && ! cmp -s "$REPO/server-files/admins.txt" "$PLUG/admins.txt"; then
+  install -o unturned -g unturned -m 644 "$REPO/server-files/admins.txt" "$PLUG/admins.txt"
+  echo "admins atualizados"
+fi
+
+# 2d) Restaurar o chão das safes: mudar o número em server-files/RESTAURAR-SAFE tira o Structures.dat dos backups
+#     (/home/unturned/backups, os 4 mais novos) pra pasta restaurar_safe do plugin; o plugin escolhe o backup com mais
+#     peças dentro das safes e põe de volta só o que sumiu (resultado em restaurar_safe/resultado.txt).
+if [ -f "$REPO/server-files/RESTAURAR-SAFE" ] && [ -d "$PLUG" ]; then
+  pedido=$(cat "$REPO/server-files/RESTAURAR-SAFE")
+  feito=$(cat "$ESTADO/restaurar-safe" 2>/dev/null || true)
+  if [ "$pedido" != "$feito" ]; then
+    echo "$pedido" > "$ESTADO/restaurar-safe"
+    dest="$PLUG/restaurar_safe"
+    rm -rf "$dest"; mkdir -p "$dest"
+    n=0
+    for bk in $(ls -1t /home/unturned/backups/*.tar.gz 2>/dev/null | head -n 4); do
+      nome=$(basename "$bk" .tar.gz)
+      tmp=$(mktemp -d)
+      if tar xzf "$bk" -C "$tmp" --wildcards 'dayz/Level/*/Structures.dat' 2>/dev/null; then
+        for f in "$tmp"/dayz/Level/*/Structures.dat; do
+          [ -f "$f" ] || continue
+          mkdir -p "$dest/$nome/$(basename "$(dirname "$f")")"
+          cp "$f" "$dest/$nome/$(basename "$(dirname "$f")")/Structures.dat"; n=$((n+1))
+        done
+      fi
+      rm -rf "$tmp"
+    done
+    touch "$dest/PEDIDO"
+    chown -R unturned:unturned "$dest"
+    echo "restaurar chao das safes: $n backups separados (o plugin restaura com o jogo ligado)"
+  fi
+fi
+
 # 3) Pedido de reinício: mudar o número em server-files/REINICIAR força um restart
 if [ -f "$REPO/server-files/REINICIAR" ]; then
   pedido=$(cat "$REPO/server-files/REINICIAR")

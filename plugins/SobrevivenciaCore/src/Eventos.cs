@@ -73,31 +73,69 @@ namespace SobrevivenciaCore
         /// Como o Heli Crash usa só as nossas criaturas (animais), não precisa de área de zumbi.</summary>
         Vector3? PontoQualquerDoMapa()
         {
-            var safes = Configuration.Instance.ZonasSeguras.Where(z => z.Definido).ToList();
-            float DistSafe(Vector3 p) => safes.Count == 0 ? 999999f : safes.Min(z => DistanciaPlana(p, z.X, z.Z) - z.Raio);
             float metade = Level.size / 2f - Level.border - 60f;
             if (metade < 100f) return null;
             for (int t = 0; t < 300; t++)
             {
                 float x = (float)(sorte.NextDouble() * 2 - 1) * metade, z = (float)(sorte.NextDouble() * 2 - 1) * metade;
-                float y = Terreno(x, z);
-                if (float.IsNaN(y)) continue;
-                var p = new Vector3(x, y, z);
-                if (SDG.Framework.Water.WaterUtility.isPointUnderwater(p + Vector3.up * 0.5f)) continue;
-                if (ZonaSeguraEm(p) != null || DistSafe(p) < S.DropMinSafe) continue;
-                // chão mais ou menos plano em volta (as caixas ficam a ~10 m)
-                bool plano = true;
-                foreach (var d in new[] { new Vector3(10, 0, 0), new Vector3(-10, 0, 0), new Vector3(0, 0, 10), new Vector3(0, 0, -10) })
-                {
-                    float h = Terreno(x + d.x, z + d.z);
-                    if (float.IsNaN(h) || Mathf.Abs(h - y) > 4f) { plano = false; break; }
-                }
-                if (!plano) continue;
-                // nada em cima (prédio, árvore grande, pedra)
-                if (Physics.Raycast(p + Vector3.up * 40f, Vector3.down, out var hit, 45f, RayMasks.BLOCK_COLLISION, QueryTriggerInteraction.Ignore) && hit.point.y > y + 2f) continue;
-                return p;
+                if (PontoBomPraQueda(x, z, out var p)) return p;
             }
             return null;
+        }
+
+        List<Vector3> pontosDeLoot;
+
+        /// <summary>Ponto do Heli Crash: perto (20 a 90 m) de um ponto de loot do mapa, então sempre cai onde tem cidade,
+        /// base ou estrada (antes o sorteio no quadrado inteiro do mapa caía na borda, fora da área jogável).</summary>
+        Vector3? PontoDoHeli()
+        {
+            if (pontosDeLoot == null && LevelItems.spawns != null)
+            {
+                pontosDeLoot = new List<Vector3>();
+                int w = LevelItems.spawns.GetLength(0), h = LevelItems.spawns.GetLength(1);
+                for (int x = 0; x < w; x++)
+                    for (int y = 0; y < h; y++)
+                    {
+                        var l = LevelItems.spawns[x, y];
+                        if (l != null) foreach (var sp in l) if (sp != null) pontosDeLoot.Add(sp.point);
+                    }
+                Rocket.Core.Logging.Logger.Log($"[Heli Crash] {pontosDeLoot.Count} pontos de loot pra sortear a queda");
+            }
+            if (pontosDeLoot == null || pontosDeLoot.Count == 0) return PontoQualquerDoMapa();
+            float metade = Level.size / 2f - Level.border - 60f;
+            for (int t = 0; t < 400; t++)
+            {
+                var b = pontosDeLoot[sorte.Next(pontosDeLoot.Count)];
+                float ang = (float)(sorte.NextDouble() * Math.PI * 2), dist = 20f + (float)sorte.NextDouble() * 70f;
+                float x = b.x + Mathf.Cos(ang) * dist, z = b.z + Mathf.Sin(ang) * dist;
+                if (Mathf.Abs(x) > metade || Mathf.Abs(z) > metade) continue;
+                if (PontoBomPraQueda(x, z, out var p)) return p;
+            }
+            return null;
+        }
+
+        /// <summary>Chão plano, fora da água, sem nada em cima e longe das safes.</summary>
+        bool PontoBomPraQueda(float x, float z, out Vector3 p)
+        {
+            p = default;
+            float y = Terreno(x, z);
+            if (float.IsNaN(y)) return false;
+            p = new Vector3(x, y, z);
+            if (!Level.isPointWithinValidHeight(y)) return false;
+            if (SDG.Framework.Water.WaterUtility.isPointUnderwater(p + Vector3.up * 0.5f)) return false;
+            var safes = Configuration.Instance.ZonasSeguras.Where(zs => zs.Definido).ToList();
+            if (ZonaSeguraEm(p) != null) return false;
+            var pp = p;
+            if (safes.Count > 0 && safes.Min(zs => DistanciaPlana(pp, zs.X, zs.Z) - zs.Raio) < S.DropMinSafe) return false;
+            // chão mais ou menos plano em volta (as caixas ficam a ~10 m)
+            foreach (var d in new[] { new Vector3(10, 0, 0), new Vector3(-10, 0, 0), new Vector3(0, 0, 10), new Vector3(0, 0, -10) })
+            {
+                float h = Terreno(x + d.x, z + d.z);
+                if (float.IsNaN(h) || Mathf.Abs(h - y) > 4f) return false;
+            }
+            // nada em cima (prédio, árvore grande, pedra)
+            if (Physics.Raycast(p + Vector3.up * 40f, Vector3.down, out var hit, 45f, RayMasks.BLOCK_COLLISION, QueryTriggerInteraction.Ignore) && hit.point.y > y + 2f) return false;
+            return true;
         }
 
         /// <summary>Começa um evento agora (o painel ou o /evento chamam com aviso menor). Devolve o que aconteceu.</summary>

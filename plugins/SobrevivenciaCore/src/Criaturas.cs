@@ -53,6 +53,8 @@ namespace SobrevivenciaCore
         int NascerLeva(Vector3 centro, int infectados, int ursos, float fim, bool fraca, bool radioativos = true)
         {
             if (!Level.isLoaded || AnimalManager.animals == null) return 0;
+            // morte que o tick ainda não viu: conta agora (senão o jogo reaproveita esse morto e ele some do evento)
+            ProcessarMortesCriaturas();
             // não enche o ponto: conta o que ainda está vivo ali
             int vivosAli = criaturas.Count(c => c.A != null && !c.A.isDead && (c.Centro - centro).sqrMagnitude < 60f * 60f);
             int teto = Math.Max(0, S.CriaturasMaxPorPonto - vivosAli);
@@ -72,8 +74,7 @@ namespace SobrevivenciaCore
                 if (feitos >= teto) break;
                 if (id == 0 || !(Assets.find(EAssetType.ANIMAL, id) is AnimalAsset)) continue;
                 float ang = (float)(sorteCriatura.NextDouble() * Math.PI * 2);
-                var pos = centro + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * (12f + (float)sorteCriatura.NextDouble() * 14f);
-                pos.y = ChaoCriatura(pos);
+                var pos = LugarCriatura(centro);
                 var a = AcordarCriatura(id, pos);
                 if (a == null) continue;
                 // tira do pack do jogo (senão ele renasce sozinho ali) e põe no grupo do evento
@@ -111,6 +112,28 @@ namespace SobrevivenciaCore
             return novo != null && novo.id == id ? novo : null;
         }
 
+        /// <summary>Lugar em volta do ponto (12 a 26 m) no chão de verdade: fora da água e não em cima de telhado,
+        /// árvore ou pedra (lá ela travava ou caía pelo mapa e "não nascia"). Tenta 10 vezes.</summary>
+        static Vector3 LugarCriatura(Vector3 centro)
+        {
+            Vector3 ultimo = centro;
+            for (int t = 0; t < 10; t++)
+            {
+                float ang = (float)(sorteCriatura.NextDouble() * Math.PI * 2);
+                var pos = centro + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * (12f + (float)sorteCriatura.NextDouble() * 14f);
+                float terreno = Terreno(pos.x, pos.z);
+                if (float.IsNaN(terreno)) continue;
+                pos.y = ChaoCriatura(pos);
+                ultimo = pos;
+                if (pos.y > terreno + 2.5f) continue;
+                if (SDG.Framework.Water.WaterUtility.isPointUnderwater(pos + Vector3.up)) continue;
+                return pos;
+            }
+            float tc = Terreno(ultimo.x, ultimo.z);
+            if (!float.IsNaN(tc)) ultimo.y = tc + 0.3f;
+            return ultimo;
+        }
+
         static float ChaoCriatura(Vector3 p)
         {
             float y = Terreno(p.x, p.z);
@@ -131,24 +154,31 @@ namespace SobrevivenciaCore
             float agora = Time.realtimeSinceStartup;
             TickOndasCriaturas(agora);
             if (criaturas.Count == 0) return;
+            ProcessarMortesCriaturas();
             for (int i = criaturas.Count - 1; i >= 0; i--)
             {
                 var c = criaturas[i];
-                if (c.A == null) { criaturas.RemoveAt(i); continue; }
-                if (c.A.isDead)
-                {
-                    // morreu na mão de jogador: o plugin solta o loot (o mod não tem carne/pele)
-                    criaturas.RemoveAt(i);
-                    try { AbateHeli(c.Centro); } catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
-                    try { LootCriatura(c); } catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
-                    continue;
-                }
                 if (agora < c.Fim) continue;
                 var pos = c.A.transform.position;
                 bool gentePerto = Provider.clients.Any(x => x.player != null && (x.player.transform.position - pos).sqrMagnitude < 80f * 80f);
                 if (gentePerto && agora < c.Fim + 300f) continue;
                 criaturas.RemoveAt(i);
                 try { c.A.askDamage(ushort.MaxValue, Vector3.up, out _, out _, false, false); } catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
+            }
+        }
+
+        /// <summary>Tira da lista quem morreu (ou sumiu); quem morreu na mão de jogador solta o loot.</summary>
+        void ProcessarMortesCriaturas()
+        {
+            for (int i = criaturas.Count - 1; i >= 0; i--)
+            {
+                var c = criaturas[i];
+                if (c.A == null) { criaturas.RemoveAt(i); continue; }
+                if (!c.A.isDead) continue;
+                // morreu na mão de jogador: o plugin solta o loot (o mod não tem carne/pele)
+                criaturas.RemoveAt(i);
+                try { AbateHeli(c.Centro); } catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
+                try { LootCriatura(c); } catch (Exception e) { Rocket.Core.Logging.Logger.LogException(e); }
             }
         }
 

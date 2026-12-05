@@ -52,6 +52,7 @@ namespace SobrevivenciaCore
             UnturnedPlayerEvents.OnPlayerRevive += AoRenascer;
             ChatManager.onChatted += AoFalar;
             InvokeRepeating(nameof(ChecarZonas), 1f, 1f);
+            InvokeRepeating(nameof(TickAdminsSafe), 10f, 30f);
             LigarGuard();
             Rocket.Core.Logging.Logger.Log($"SobrevivenciaCore carregado: {Configuration.Instance.Lojas.Count} lojas, " +
                 $"{Configuration.Instance.Atms.Count} ATMs, {Configuration.Instance.ZonasSeguras.Count} safe zones.");
@@ -60,6 +61,7 @@ namespace SobrevivenciaCore
         protected override void Unload()
         {
             CancelInvoke(nameof(ChecarZonas));
+            CancelInvoke(nameof(TickAdminsSafe));
             DesligarGuard();
             DesligarMenu();
             DesligarTracer();

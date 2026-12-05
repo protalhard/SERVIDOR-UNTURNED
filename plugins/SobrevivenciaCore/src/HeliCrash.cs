@@ -85,7 +85,7 @@ namespace SobrevivenciaCore
             if (!Level.isLoaded) return "mapa carregando";
             if (HeliCrashAtivo) return "ja tem um heli crash acontecendo";
             if (HeliMilitar() == null) return "nenhum helicoptero carregado no servidor";
-            var ponto = aqui ?? PontoQualquerDoMapa() ?? PontoDeQueda();
+            var ponto = aqui ?? PontoDoHeli() ?? PontoDeQueda();
             if (ponto == null) return "sem ponto de queda fora das safes";
             heliPontoMarcado = ponto.Value;
             avisoSegundos = Math.Max(5, avisoSegundos);
@@ -245,13 +245,13 @@ namespace SobrevivenciaCore
             // só as nossas criaturas (pedido do dono): nascem em qualquer lugar, então o heli cai em qualquer ponto do mapa
             int bichos = NascerCriaturas(h.Queda, S.HeliCrashInfectados + S.CriaturasSemZumbi, S.HeliCrashUrsos, S.HeliCrashMinutos * 60f + 120f,
                 total: S.HeliCrashAbates + 6);
-            h.Liberado = S.HeliCrashAbates <= 0;
+            // caixas abertas desde a queda (pedido do dono, 04/12): não precisa matar ninguém pra pegar o loot
+            h.Liberado = true;
             Rocket.Core.Logging.Logger.Log($"[Heli Crash] {bichos} criaturas nos destrocos, fumaca: {string.Join(", ", EfeitosFogo().Select(e => $"{e.name} ({e.id})"))}");
             h.ProximaHorda = Time.realtimeSinceStartup + 30f;
             Chat.TodosIcone("evento", Chat.Cor("#FF3B30", Chat.Forte("HELI CRASH CAIU ")) + Chat.Cor("#FFFFFF", $"perto de {Chat.Limpar(h.Regiao)}! O local ficou ")
                 + Chat.Cor(S.CorDestaque, Chat.Forte("marcado no mapa")) + Chat.Cor("#FFFFFF", " e tem fumaca alta saindo dos destrocos. ")
-                + Chat.Cor(S.CorDestaque, Chat.Forte($"{h.Caixas.Count} caixas com o melhor loot")) + Chat.Cor("#FFFFFF", h.Liberado ? $" e infectados. Some em {S.HeliCrashMinutos} min."
-                    : $" trancadas: matem {S.HeliCrashAbates} infectados no local pra abrir. Some em {S.HeliCrashMinutos} min."));
+                + Chat.Cor(S.CorDestaque, Chat.Forte($"{h.Caixas.Count} caixas com o melhor loot")) + Chat.Cor("#FFFFFF", $" e infectados. Some em {S.HeliCrashMinutos} min."));
             MarcarHeliNoMapa(h);
             RegistrarEvento("Heli Crash caiu perto de " + Chat.Limpar(h.Regiao));
             Rocket.Core.Logging.Logger.Log($"[Heli Crash] caiu em X {h.Queda.x:0} Z {h.Queda.z:0} ({h.Regiao}), {h.Caixas.Count} caixas");
