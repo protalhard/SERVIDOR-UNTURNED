@@ -1,0 +1,4 @@
+# Reinicio marcado (horario de Brasilia), AAAA-MM-DD HH:MM. O aplicar.sh passa pro executor do painel,
+# que avisa no chat de 30 em 30 minutos (e 10, 5 e 1 min antes), salva o mundo e reinicia.
+# Mudar a data/hora = marca de novo. Nao passa por cima de um wipe/reinicio marcado pelo painel do site.
+2026-12-05 20:00
