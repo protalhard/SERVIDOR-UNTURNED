@@ -662,6 +662,12 @@ namespace SobrevivenciaCore
                     else Rocket.Core.Logging.Logger.Log("[ADMIN] site: " + r);
                     continue;
                 }
+                // scripts da VPS (reinício manual/painel): manda o motivo do reinício e as correções no chat
+                if (c[0] == "motivo_reinicio")
+                {
+                    if (EhDono(quem)) MotivoReinicio.Anunciar();
+                    continue;
+                }
                 // wipe pelo painel (só o dono): salvar o mundo e apagar as bases dos jogadores, mantendo as safes
                 if (c[0] == "salvar" || c[0] == "wipe_bases")
                 {
