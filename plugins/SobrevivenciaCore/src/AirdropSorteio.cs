@@ -120,6 +120,9 @@ namespace SobrevivenciaCore
         {
             var tipo = TipoDrop(kit?.Nome);
             if (tipo == null) return kit?.Itens ?? new List<ItemKit>();
+            // caixa editada no site (aba Loot dos eventos): "fixo" = só os itens de lá; "junto" = sorteio + itens de lá
+            var site = CaixaDoSite(tipo);
+            if (site?.Modo == "fixo") return ItensDoSite(site);
             var r = new List<ItemKit>();
             void Por(string pool, int min, int max)
             {
@@ -216,6 +219,7 @@ namespace SobrevivenciaCore
                     Por("remedio", 1, 2); Por("remedio", 1, 2);
                     break;
             }
+            if (site != null) r.AddRange(ItensDoSite(site));
             return r;
         }
 

@@ -23,6 +23,7 @@
     economia: ["Economia", "Todo o dinheiro do jogo e os ajustes de preço. Atualiza a cada 2 minutos."],
     estatisticas: ["Estatísticas", "Quantos jogam, em que horário, quanto tempo e quantos novatos voltam."],
     vendas: ["Vendas VIP (Pix)", "Token do Mercado Pago e os VIPs vendidos pelo site."],
+    lootEventos: ["Loot dos eventos", "Escolha o que vem em cada caixa dos eventos. Vale no próximo evento, sem reiniciar."],
     servidor: ["Configurações do jogo", "Loot, zumbis, animais, carros e regras. Vale quando o servidor reinicia."] };
 
   const ICONES = {
@@ -37,6 +38,7 @@
     martelo: '<path d="M14 4l6 6-3 3-6-6zM11.5 9.5L4 17l3 3 7.5-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     log: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     engrenagem: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    caixa: '<path d="M3 8l9-4 9 4v9l-9 4-9-4zM3 8l9 4 9-4M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     escudo: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   };
   function icone(nome) {
@@ -912,6 +914,126 @@
     E.replaceChildren(...partes);
   }
 
+  // ---------------- loot dos eventos (só o dono) ----------------
+  // O site grava loot_eventos.json e o plugin relê no próximo evento. Catálogo = o mesmo do inventário (catalogo.json do plugin).
+  const LE_EVENTOS = [
+    ["Heli Crash", [["auto_helicrash", "Caixa do item raro"], ["auto_helicrash2", "Outras caixas"]]],
+    ["Comboio", [["auto_comboio", "Caixas do comboio"]]],
+    ["Evento de clima", [["auto_evento", "Baú do evento"]]],
+    ["Airdrop automático", [["auto_armas", "Caixa de armas"], ["auto_equip", "Caixa de equipamento"]]],
+  ];
+  const LE_MODOS = [["sorteio", "Sorteio do jogo", "Como sempre: o plugin sorteia o loot. Os itens daqui ficam guardados, mas não entram."],
+    ["fixo", "Só o que eu puser", "A caixa vem só com estes itens. Cada um cai na chance marcada (100% = sempre)."],
+    ["junto", "Meus itens + sorteio", "Estes itens vêm junto do sorteio de sempre."]];
+  const le = { carregado: false, caixas: {}, catalogo: [], porId: {}, cx: "auto_helicrash", sel: -1, busca: "", mudou: false, info: null };
+  const leNome = (id) => (le.porId[id] && le.porId[id].nome) || "Item " + id;
+  const leFoto = (id) => el("img", { src: "/icones/" + id + ".png", alt: "", loading: "lazy", draggable: "false" });
+  function leCaixa() {
+    if (!le.caixas[le.cx]) le.caixas[le.cx] = { modo: "sorteio", itens: [] };
+    return le.caixas[le.cx];
+  }
+  async function carregarLootEventos() {
+    try {
+      const [l, c] = await Promise.all([api("/api/admin/lootEventos"), le.catalogo.length ? null : api("/api/admin/inventario/catalogo")]);
+      le.caixas = l.caixas || {}; le.info = l; le.mudou = false;
+      if (c) { le.catalogo = c.itens || []; le.porId = {}; le.catalogo.forEach((i) => { le.porId[i.id] = i; }); }
+      le.carregado = true;
+      desenharLootEventos();
+    } catch (e) { aviso("Erro ao carregar o loot dos eventos: " + e.message, true); }
+  }
+  function lePor(id) {
+    id = parseInt(id, 10);
+    if (!(id > 0 && id < 65536)) return;
+    const c = leCaixa();
+    if (c.itens.length >= 60) { aviso("No máximo 60 itens por caixa.", true); return; }
+    c.itens.push({ id, qt: 1, ch: 100 });
+    if (c.modo === "sorteio") c.modo = "fixo";
+    le.sel = c.itens.length - 1; le.mudou = true;
+    desenharLootEventos();
+  }
+  function trocarCaixaLoot(k) {
+    if (le.mudou && !confirm("Tem mudança não salva nesta caixa. Trocar mesmo assim e perder?")) return;
+    if (le.mudou) { le.mudou = false; carregarLootEventos().then(() => { le.cx = k; le.sel = -1; desenharLootEventos(); }); return; }
+    le.cx = k; le.sel = -1; desenharLootEventos();
+  }
+  async function salvarCaixaLoot() {
+    const c = leCaixa();
+    try {
+      const r = await post("/api/admin/lootEventos", { caixa: le.cx, dados: { modo: c.modo, itens: c.itens } });
+      le.mudou = false;
+      aviso(`Caixa salva (${r.itens} itens). Vale no próximo evento, sem reiniciar.`);
+      carregarLootEventos();
+    } catch (e) { aviso("Erro ao salvar: " + e.message, true); }
+  }
+  function desenharLootEventos() {
+    const E = $("#lootEventos");
+    if (!E) return;
+    if (!le.carregado) { E.replaceChildren(vazio("Carregando…")); return; }
+    const c = leCaixa();
+    let nomeCx = "", nomeEv = "";
+    // esquerda: eventos e caixas
+    const lado = el("aside", { class: "le-lado" }, el("p", { class: "le-rotulo" }, "Eventos e caixas"),
+      LE_EVENTOS.map(([ev, cxs]) => el("div", { class: "le-ev" }, el("b", {}, ev), cxs.map(([k, n]) => {
+        if (k === le.cx) { nomeCx = n; nomeEv = ev; }
+        const m = (le.caixas[k] || {}).modo || "sorteio";
+        return el("button", { class: "le-cx" + (k === le.cx ? " ativa" : ""), onclick: () => trocarCaixaLoot(k) }, el("span", {}, n),
+          el("small", { class: "le-selo" + (m === "sorteio" ? "" : " meu") }, m === "fixo" ? "SÓ MEUS" : m === "junto" ? "+ MEUS" : "SORTEIO"));
+      }))));
+    // meio: a caixa
+    const modos = el("nav", { class: "le-modos", "aria-label": "Como a caixa é montada" }, LE_MODOS.map(([k, n]) =>
+      el("button", { class: k === c.modo ? "ativa" : "", onclick: () => { c.modo = k; le.mudou = true; desenharLootEventos(); } }, n)));
+    const textoModo = el("p", { class: "fraco pequeno" }, LE_MODOS.find((m) => m[0] === c.modo)[2]);
+    const alvo = el("div", { class: "le-alvo" + (c.modo === "sorteio" ? " apagada" : "") },
+      c.itens.length ? c.itens.map((it, i) => {
+        const b = el("button", { class: "le-item" + (i === le.sel ? " ativa" : ""), draggable: "true", title: leNome(it.id) + " · ID " + it.id,
+          onclick: () => { le.sel = i; desenharLootEventos(); },
+          ondragstart: (ev) => ev.dataTransfer.setData("text/plain", "cx:" + i) },
+          leFoto(it.id), el("span", { class: "le-nome" }, leNome(it.id)), el("span", { class: "le-qt" }, `x${it.qt} · ${it.ch}%`));
+        return b;
+      }) : el("p", { class: "le-dica" }, "Arraste itens da direita pra cá (ou clique neles)."));
+    alvo.addEventListener("dragover", (ev) => { ev.preventDefault(); alvo.classList.add("sobre"); });
+    alvo.addEventListener("dragleave", () => alvo.classList.remove("sobre"));
+    alvo.addEventListener("drop", (ev) => { ev.preventDefault(); alvo.classList.remove("sobre"); const d = ev.dataTransfer.getData("text/plain"); if (d && !d.startsWith("cx:")) lePor(d); });
+    const partesMeio = [el("div", { class: "le-topo" }, el("h2", {}, nomeEv + " · " + nomeCx),
+      el("span", { class: "fraco pequeno mono" }, `${c.itens.length} itens · ${c.itens.reduce((t, x) => t + x.qt, 0)} unidades`)), modos, textoModo, alvo];
+    const it = c.itens[le.sel];
+    if (it) {
+      const qt = el("input", { type: "number", min: "1", max: "100", value: it.qt });
+      qt.addEventListener("change", () => { it.qt = Math.max(1, Math.min(100, parseInt(qt.value, 10) || 1)); le.mudou = true; desenharLootEventos(); });
+      const ch = el("input", { type: "number", min: "1", max: "100", value: it.ch });
+      ch.addEventListener("change", () => { it.ch = Math.max(1, Math.min(100, parseInt(ch.value, 10) || 100)); le.mudou = true; desenharLootEventos(); });
+      partesMeio.push(el("div", { class: "le-sel" }, el("div", { class: "le-sel-foto" }, leFoto(it.id)),
+        el("div", { class: "le-sel-nome" }, el("b", {}, leNome(it.id)), el("span", { class: "fraco pequeno mono" }, "ID " + it.id)),
+        el("label", { class: "le-campo" }, "Qtd.", qt), el("label", { class: "le-campo" }, "Chance %", ch),
+        el("button", { class: "botao fantasma pequeno", onclick: () => { c.itens.splice(le.sel, 1); le.sel = -1; le.mudou = true; desenharLootEventos(); } }, "Tirar da caixa")));
+    }
+    partesMeio.push(el("div", { class: "le-botoes" },
+      el("button", { class: "botao", onclick: salvarCaixaLoot }, le.mudou ? "Salvar caixa *" : "Salvar caixa"),
+      el("button", { class: "botao fantasma", onclick: () => { if (c.itens.length && confirm("Tirar todos os itens desta caixa?")) { c.itens = []; le.sel = -1; le.mudou = true; desenharLootEventos(); } } }, "Esvaziar"),
+      el("span", { class: "fraco pequeno" }, le.info && le.info.atualizado ? `Última mudança: ${data(le.info.atualizado)} por ${le.info.por || "?"}` : "Nada salvo ainda.")));
+    const meio = el("section", { class: "le-meio" }, partesMeio);
+    // direita: catálogo
+    const busca = el("input", { type: "search", placeholder: "ex.: maple, 363, kit", value: le.busca, "aria-label": "Buscar item por nome ou ID" });
+    const grade = el("div", { class: "le-cat" });
+    const pintar = () => {
+      const q = le.busca.trim().toLowerCase();
+      const l = le.catalogo.filter((i) => !q || i.nome.toLowerCase().includes(q) || String(i.id) === q || (/^\d+$/.test(q) && String(i.id).startsWith(q)));
+      l.sort((a, b) => (String(b.id) === q) - (String(a.id) === q));
+      const filhos = l.slice(0, 150).map((i) => el("button", { class: "le-item", draggable: "true", title: `${i.nome} · ID ${i.id} · ${i.tipo || ""}`,
+        onclick: () => lePor(i.id), ondragstart: (ev) => ev.dataTransfer.setData("text/plain", String(i.id)) },
+        leFoto(i.id), el("span", { class: "le-nome" }, i.nome), el("span", { class: "le-id" }, String(i.id))));
+      if (!filhos.length && /^\d+$/.test(q)) filhos.push(el("button", { class: "botao fantasma pequeno", onclick: () => lePor(q) }, `Pôr o ID ${q} mesmo assim`));
+      if (!filhos.length) filhos.push(el("p", { class: "fraco pequeno" }, le.catalogo.length ? "Nenhum item com esse nome ou ID." : "A lista de itens aparece depois que o servidor ligar com o plugin novo. Dá pra digitar o ID."));
+      if (l.length > 150) filhos.push(el("p", { class: "fraco pequeno le-mais" }, `Mostrando 150 de ${l.length}. Digite mais pra achar.`));
+      grade.replaceChildren(...filhos);
+    };
+    busca.addEventListener("input", () => { le.busca = busca.value; pintar(); });
+    pintar();
+    const dir = el("section", { class: "le-dir" }, el("h2", {}, "Itens do jogo"), busca, grade,
+      el("p", { class: "fraco pequeno" }, "Arraste pra caixa ou clique pra pôr. Itens dos mods também aparecem."));
+    E.replaceChildren(lado, meio, dir);
+  }
+
   // ---------------- navegação e carga ----------------
   function abrir(nova) {
     aba = nova;
@@ -929,6 +1051,7 @@
     if (aba === "estatisticas") carregarEstatisticas();
     if (aba === "vendas") carregarVendas();
     if (aba === "servidor") carregarConfigJogo();
+    if (aba === "lootEventos") carregarLootEventos();
     if (aba === "mensagens" || aba === "wipe" || aba === "dashboard") carregarPainel();
   }
   function desenhar() {
@@ -943,6 +1066,7 @@
     if (aba === "jogadores") desenharJogadores();
     if (aba === "faccoes") desenharFaccoes();
     if (aba === "economia") desenharEconomia();
+    if (aba === "lootEventos") desenharLootEventos();
     const f = { banidos: cardBanido, suspeitos: cardSuspeito, reports: cardReport }[aba];
     if (f) {
       const itens = dados[aba].filter(filtro);
