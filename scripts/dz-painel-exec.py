@@ -2,7 +2,7 @@
 """Executor do painel admin (roda como root a cada minuto pelo dz-painel.timer).
 
 Lê /home/unturned/dz-painel/acao.json (gravado pelo site, só o dono pede):
-  - avisa no chat do jogo antes (60, 30, 15, 10, 5, 2 e 1 min);
+  - avisa no chat do jogo antes (wipe: 60, 30, 15, 10, 5, 2 e 1 min; reinicio: de 30 em 30 min e 10, 5 e 1 min);
   - na hora: reinicia o servidor, ou faz o wipe:
     backup -> desliga o jogo -> apaga só o que foi marcado -> liga de novo.
 Anota tudo em historico.jsonl e avisa no Discord (canal #wipe) pelo bot.
@@ -26,7 +26,7 @@ PLUGIN = os.path.join(SERVIDOR, "Rocket/Plugins/SobrevivenciaCore")
 BACKUPS = "/home/unturned/backups"
 ESTADO_BOT = "/home/unturned/dz-bot/estado.json"
 BR = timezone(timedelta(hours=-3))
-AVISOS = {"wipe": [60, 30, 15, 10, 5, 2, 1], "reiniciar": [10, 5, 1]}
+AVISOS = {"wipe": [60, 30, 15, 10, 5, 2, 1], "reiniciar": [240, 210, 180, 150, 120, 90, 60, 30, 10, 5, 1]}
 NOMES = {
     "bases": "Bases e construcoes", "veiculos": "Veiculos", "inventario": "Inventario e roupas",
     "skills": "Skills", "personagem": "Personagem inteiro", "banco": "Banco",
@@ -231,7 +231,10 @@ def main():
                 if tipo == "wipe":
                     anunciar(f"WIPE em {minutos} minuto(s)! Guarde o que puder.", por)
                 else:
-                    anunciar(f"Servidor reinicia em {minutos} minuto(s).", por)
+                    hora = datetime.fromtimestamp(int(ac.get("quando", 0)), BR).strftime("%H:%M")
+                    anunciar(f"O servidor reinicia as {hora} (Brasilia), daqui a {minutos} minuto(s). Volta em 1 a 2 minutos.", por)
+                    if ac.get("motivo"):
+                        anunciar("Motivo: " + str(ac["motivo"])[:200], por)
                 avisados.update(x for x in AVISOS[tipo] if x >= m)
                 ac["avisados"] = sorted(avisados)
                 gravar_json(ACAO, ac)
@@ -243,6 +246,16 @@ def main():
     if tipo == "reiniciar":
         anunciar("Servidor reiniciando agora.", por)
         time.sleep(5)
+        if jogo_ligado():
+            reg["salvo"] = pedir_plugin("salvar", por, 30) or "sem resposta do plugin"
+        # o motivo já foi dito: quem entrar depois vê "O que mudou" e o próximo reinício não repete
+        mot = os.path.join(PLUGIN, "motivo_reinicio.txt")
+        if os.path.exists(mot):
+            try:
+                os.replace(mot, os.path.join(PLUGIN, "motivo_reinicio_mostrado.txt"))
+                os.utime(os.path.join(PLUGIN, "motivo_reinicio_mostrado.txt"))
+            except OSError:
+                pass
         r = systemctl("restart", "unturned")
         reg.update(ok=r.returncode == 0, erro=r.stderr.strip()[:300])
         historico(reg)

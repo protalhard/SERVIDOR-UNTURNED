@@ -15,6 +15,8 @@ Leia antes de mexer. Responda ao dono (Pedro) em português, simples e direto.
 - O jogo NÃO reinicia sozinho com dll nova: entra no reinício diário (07:00 Brasília) ou quando pedirem.
 - Reiniciar já (com SteamCMD): some 1 no número de `server-files/ATUALIZAR-JOGO`. Cai ~20-60 s.
   Avisa de minuto em minuto por `server-files/REINICIO-AVISO-MINUTOS` (1-30) antes de desligar.
+- Reinício marcado pra uma hora: `server-files/REINICIO-AGENDADO` ("AAAA-MM-DD HH:MM" Brasília). O aplicar.sh grava o
+  acao.json do executor do painel, que avisa de 30 em 30 min (e 10/5/1 min), salva e reinicia. Mudar o texto = marca de novo.
 - Motivo do reinício: `server-files/MOTIVO-REINICIO.txt` (linha 1 = motivo, demais = correções). Sai no chat nos avisos
   (manual, diário e /adm) e quem entra nas 3 h depois vê "O que mudou". Depois de mostrado não repete; texto novo = mostra de novo.
 - Loja: veículo paga com o bolso e o que faltar sai do banco (heli de $90.000 não cabia em notas).
@@ -89,3 +91,13 @@ O pack sai de `AnimalManager.packs` pra não renascerem sozinhos; o plugin dá o
 - `MenuEventos.cs`: abas Eventos e Comandos do menu e as opções "Sua interface" do Perfil. `RegistrarEvento` alimenta a aba Eventos.
 - Ícones do chat: `branding/chat/*.png` (gerados por `branding/gerar_icones_chat.py`), via `Chat.TodosIcone`/`ParaIcone`.
 - Nomes de elementos pro Unity: `branding/NOMES_hud_tiro_menu_zumbas.md`.
+
+## Inventário no painel admin (05/12)
+- Aba Inventário do site (permissão Itens): lista de quem está online, boneco com o que veste, bolsos/mochila com os slots,
+  arrastar pra "Retirar", e abas Item (busca com foto), Veículo, Kit e Dinheiro (bolso/banco, tirar e dar).
+- Site: `painel/cmd/dz-site/inventario.go` (rotas `/api/admin/inventario`, `/online`, `/resultado`, `/catalogo`) e a parte
+  "INVENTÁRIO" do `web/admin.js`. Plugin: `InventarioSite.cs`. O site grava `inv_ver.txt` (quem está sendo olhado); o plugin
+  grava `inventarios.json` a cada 2 s enquanto alguém olha, `catalogo.json` (todos os itens, veículos e kits) ao ligar e responde
+  as ações (`inv_retirar`, `inv_dar`, `inv_veiculo`, `inv_kit`, `inv_dinheiro` no admin_comandos.txt) em `inv_resultados.json`.
+- Roupa tirada pelo painel não volta pro inventário (reflexão no SendWearX do PlayerClothing); o que estava dentro cai no chão.
+- Foto de veículo: `server-files/icones/v<ID>.png` (ainda não tem nenhuma; sem foto o painel desenha pelo tipo).
