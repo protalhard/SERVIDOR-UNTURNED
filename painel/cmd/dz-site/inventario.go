@@ -110,6 +110,19 @@ func rotasInventario(mux *http.ServeMux) {
 		jsonOK(w, res)
 	})
 
+	// GET: quem está online agora (lista da esquerda)
+	mux.HandleFunc("/api/admin/inventario/online", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := exigirItens(w, r); !ok {
+			return
+		}
+		st := fonte.LerStatus()
+		l := st.Jogadores
+		if !st.Online || l == nil {
+			l = []dados.JogadorOnline{}
+		}
+		jsonOK(w, map[string]any{"online": st.Online, "jogadores": l})
+	})
+
 	// GET ?pedido=ID: resposta do plugin a uma ação
 	mux.HandleFunc("/api/admin/inventario/resultado", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := exigirItens(w, r); !ok {
@@ -141,7 +154,7 @@ func rotasInventario(mux *http.ServeMux) {
 	})
 }
 
-// POST {Acao, Steam, Dados}: retirar | dar | veiculo | dinheiro
+// POST {Acao, Steam, Dados}: retirar | dar | veiculo | kit | dinheiro
 func postInventario(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("X-DZ") != "1" {
 		http.Error(w, "metodo", http.StatusMethodNotAllowed)
@@ -179,6 +192,12 @@ func postInventario(w http.ResponseWriter, r *http.Request) {
 		acao = "inv_veiculo"
 		if !regexp.MustCompile(`^\d{1,5}$`).MatchString(d) {
 			http.Error(w, "veiculo invalido", http.StatusBadRequest)
+			return
+		}
+	case "kit":
+		acao = "inv_kit"
+		if !regexp.MustCompile(`^[\p{L}0-9 _.-]{1,40}$`).MatchString(d) {
+			http.Error(w, "kit invalido", http.StatusBadRequest)
 			return
 		}
 	case "dinheiro":
