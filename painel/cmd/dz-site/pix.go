@@ -48,6 +48,7 @@ var pacotesPix = map[string]pacotePix{
 	"cofre-mochila":     {"Cofre Mochila", 1360, nil},
 	"cofre-bunker":      {"Cofre Bunker", 2290, nil},
 	"cofre-fortaleza":   {"Cofre Fortaleza", 4290, nil},
+	"marechal":          {"Marechal", 4500, nil},
 	"supremo":           {"DZ Supremo", 7770, nil},
 	"supremo-vitalicio": {"DZ Supremo Vitalício", 25590, nil},
 }

@@ -547,6 +547,14 @@ namespace SobrevivenciaCore
                 VersaoPadroes = 20;
                 mudou = true;
             }
+            // v21 (pedido de jogador em 06/12): kit pago Marechal
+            if (VersaoPadroes < 21)
+            {
+                foreach (var k in KitsVipPadrao())
+                    if (k.Nome == "marechal" && !Kits.Exists(x => x.Nome.Equals(k.Nome, StringComparison.OrdinalIgnoreCase))) Kits.Add(k);
+                VersaoPadroes = 21;
+                mudou = true;
+            }
             // config antiga sem bônus/título nos kits de rank: copia do padrão
             var padrao = KitsPadrao();
             foreach (var k in Kits)
@@ -621,6 +629,10 @@ namespace SobrevivenciaCore
             new Kit { Nome = "zonaquente", Titulo = "Zona Quente", Permissao = "vip.zonaquente," + PComandante, Espera = 3600,
                 Descricao = "Pra entrar na radiacao: anti-radiacao, estimulantes e medkits",
                 Itens = L(I(4812, 2), I(4021), I(6268), I(4414, 3)) },
+            // MARECHAL (pacote próprio, R$ 45: tag vermelha [MARECHAL], 5 homes e este kit de 1 em 1 hora)
+            new Kit { Nome = "marechal", Titulo = "Marechal", Permissao = "vip.marechal", Espera = 3600,
+                Descricao = "3 sentinelas CIWS, roupa de mercenario avancada, Alicepack de mercenario preta e Alice Rig preto",
+                Itens = L(I(6527, 3), I(6227), I(6228), I(6057), I(4079)) },
             // especial
             new Kit { Nome = "raid", Titulo = "Raid", Permissao = "vip.raid,vip.supremo", Espera = 86400,
                 Descricao = "Explosivos pra raid",
