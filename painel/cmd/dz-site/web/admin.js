@@ -609,6 +609,14 @@
         el("button", { class: "botao fantasma pequeno", disabled: !eu.ban || null, onclick: () => { if (confirm(`Apagar a suspeita de ${s.Nome}?`)) acao("ignorar", s.Steam); } }, "IGNORAR")),
       lista("O que o DZ GUARD viu", (s.Motivos || []).slice().reverse()));
   }
+  async function fecharReport(r) {
+    if (!eu.ban) { aviso("Você não tem a permissão Ban.", true); return; }
+    if (!confirm(`Fechar o report de ${r.QuemNome || r.QuemSteam} contra ${r.Nome || r.Steam}? Ele some da lista.`)) return;
+    try { await post("/api/admin/report_fechar", { quando: r.Quando, steam: r.Steam, quemSteam: r.QuemSteam }); }
+    catch (e) { aviso("Erro: " + e.message, true); return; }
+    aviso("Report fechado.");
+    carregarListas();
+  }
   function cardReport(r) {
     return el("article", { class: "adm-card" },
       el("h3", {}, r.Nome || r.Steam, steamLink(r.Steam), el("span", { class: "adm-tag" }, data(r.Quando))),
@@ -617,7 +625,8 @@
         el("div", {}, el("b", {}, "Motivo: "), r.Motivo || "-"),
         foto(r.Foto)),
       el("div", { class: "adm-acoes" },
-        el("button", { class: "botao perigo pequeno", disabled: !eu.ban || null, onclick: () => banirPrompt(r.Steam, r.Nome) }, "BANIR")),
+        el("button", { class: "botao perigo pequeno", disabled: !eu.ban || null, onclick: () => banirPrompt(r.Steam, r.Nome) }, "BANIR"),
+        el("button", { class: "botao fantasma pequeno", disabled: !eu.ban || null, onclick: () => fecharReport(r) }, "FECHAR")),
       lista("O que ele estava fazendo", r.Historico));
   }
   function cardStaff(m) {

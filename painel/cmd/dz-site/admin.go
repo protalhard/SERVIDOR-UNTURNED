@@ -74,6 +74,29 @@ func acessoDe(id string) acessoAdmin {
 	return a
 }
 
+var muReports sync.Mutex
+
+// chaveReport identifica um report: quando, quem foi reportado e quem reportou.
+func chaveReport(c []string) string { return campo(c, 0) + "|" + campo(c, 1) + "|" + campo(c, 3) }
+
+// reportsAbertos lê o reports.tsv sem os que a staff fechou no painel (reports_fechados.txt).
+func reportsAbertos(max int) [][]string {
+	fechados := map[string]bool{}
+	for _, c := range lerTSV("reports_fechados.txt", 0) {
+		fechados[strings.Join(c, "\t")] = true
+	}
+	var r [][]string
+	for _, c := range lerTSV("reports.tsv", 0) {
+		if !fechados[chaveReport(c)] {
+			r = append(r, c)
+		}
+	}
+	if max > 0 && len(r) > max {
+		r = r[len(r)-max:]
+	}
+	return r
+}
+
 // lerTSV lê um arquivo da pasta do plugin; max > 0 guarda só as últimas max linhas.
 func lerTSV(nome string, max int) [][]string {
 	f, err := os.Open(filepath.Join(fonte.Pasta, nome))
@@ -195,7 +218,7 @@ func registrarAdmin(mux *http.ServeMux, web fs.FS) {
 			Historico                                      []string
 		}
 		l := []report{}
-		linhas := lerTSV("reports.tsv", 150)
+		linhas := reportsAbertos(150)
 		for i := len(linhas) - 1; i >= 0; i-- {
 			c := linhas[i]
 			var h []string
@@ -273,6 +296,52 @@ func registrarAdmin(mux *http.ServeMux, web fs.FS) {
 			l = append(l, membro{Steam: c[0], Nome: c[1], Perms: nn(ps)})
 		}
 		jsonOK(w, map[string]any{"staff": l, "permissoes": permissoesAdmin})
+	})
+	mux.HandleFunc("/api/admin/report_fechar", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Header.Get("X-DZ") != "1" {
+			http.Error(w, "metodo", http.StatusMethodNotAllowed)
+			return
+		}
+		a, ok := exigirStaff(w, r)
+		if !ok {
+			return
+		}
+		if !a.Ban {
+			http.Error(w, "voce nao tem a permissao Ban", http.StatusForbidden)
+			return
+		}
+		var q struct {
+			Quando           int64
+			Steam, QuemSteam string
+			Todos            bool
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&q); err != nil {
+			http.Error(w, "pedido invalido", http.StatusBadRequest)
+			return
+		}
+		var chaves []string
+		for _, c := range reportsAbertos(0) {
+			if q.Todos || (num(campo(c, 0)) == q.Quando && campo(c, 1) == q.Steam && campo(c, 3) == q.QuemSteam) {
+				chaves = append(chaves, chaveReport(c))
+			}
+		}
+		if len(chaves) == 0 {
+			jsonOK(w, map[string]any{"ok": true, "fechados": 0})
+			return
+		}
+		muReports.Lock()
+		defer muReports.Unlock()
+		f, err := os.OpenFile(filepath.Join(fonte.Pasta, "reports_fechados.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o664)
+		if err != nil {
+			http.Error(w, "nao consegui gravar", http.StatusInternalServerError)
+			return
+		}
+		defer f.Close()
+		if _, err := f.WriteString(strings.Join(chaves, "\n") + "\n"); err != nil {
+			http.Error(w, "nao consegui gravar", http.StatusInternalServerError)
+			return
+		}
+		jsonOK(w, map[string]any{"ok": true, "fechados": len(chaves), "por": a.Steam})
 	})
 	var muCmd sync.Mutex
 	reSteam := regexp.MustCompile(`^7656[0-9]{13}$`)
