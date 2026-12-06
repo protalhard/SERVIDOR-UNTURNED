@@ -1,5 +1,7 @@
 # Linha 1 = motivo do reinicio. As outras = correcoes/novidades (ate 5). Linhas com # sao ignoradas.
 # Aparece no chat antes do reinicio e pra quem entrar nas 3 h seguintes. Mudou o texto = mostra de novo.
-Atualizacao do plugin: painel da staff com o inventario dos jogadores
-A staff agora ve e corrige o inventario pelo site (itens de bug, reembolso)
-Quando a staff mexer no seu inventario, aparece um aviso no chat
+Novos kits VIP: chegou o kit Marechal e os kits pagos foram melhorados
+Kit Marechal: 3 sentinelas CIWS prontas por hora, roupa de mercenario avancada e tag vermelha
+DZ Supremo agora inclui o Marechal e 5 homes
+Kits pagos com mais pentes, roupa completa e itens corrigidos
+Na loja do site, clique no pacote pra ver tudo que vem em cada kit
