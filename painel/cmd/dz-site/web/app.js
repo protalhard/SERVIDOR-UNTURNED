@@ -149,9 +149,9 @@
       <section class="secao"><h2>Nosso <span>servidor</span></h2>${cartaoServidor(st)}</section>
 
       <section class="secao"><h2>Conheça o <span>servidor</span></h2>
-        <a class="arte-larga" href="/img/divulgacao/07-banner.webp" target="_blank" rel="noopener"><img src="/img/divulgacao/07-banner.webp" alt="DAY Z Brasil: sobreviva, lucre, domine" loading="lazy"></a>
+        <a class="arte-larga" href="/img/divulgacao/07-banner.webp" data-zoom><img src="/img/divulgacao/07-banner.webp" alt="DAY Z Brasil: sobreviva, lucre, domine" loading="lazy"></a>
         <div class="artes">${[['02-safe-zone', 'Safe zone completa', 'Lojas, caçador, ATM e garagem, sem PvP.'], ['03-economia', 'Economia de verdade', 'Cace, venda e guarde no banco.'], ['04-garagem-heli', 'Carro e helicóptero', 'Guarde na garagem e chame quando quiser.'], ['05-fora-da-safe', 'Fora da safe é guerra', 'Mercado negro, airdrops e raids.']]
-          .map(([f, t, d]) => `<a class="arte" href="/img/divulgacao/${f}.webp" target="_blank" rel="noopener"><img src="/img/divulgacao/${f}.webp" alt="${t}" loading="lazy"><span><b>${t}</b>${d}</span></a>`).join('')}</div>
+          .map(([f, t, d]) => `<a class="arte" href="/img/divulgacao/${f}.webp" data-zoom><img src="/img/divulgacao/${f}.webp" alt="${t}" loading="lazy"><span><b>${t}</b>${d}</span></a>`).join('')}</div>
       </section>
 
       <section class="grade g4 numeros">
@@ -755,7 +755,7 @@
     };
     b.classList.remove('menu-compacto', 'menu-apertado');
     if (getComputedStyle(m).display !== 'none') {
-      if (cheio()) b.classList.add('menu-apertado'); // primeiro esconde o botão do Discord e encurta o nome
+      if (cheio()) b.classList.add('menu-apertado'); // primeiro esconde o botão do Discord e encurta o nome (só o nome logado; "Entrar com Steam" nunca corta)
       if (cheio()) b.classList.add('menu-compacto');
     }
     marcarMenu();
@@ -954,7 +954,31 @@
     efeitos();
   }
 
+  // Imagens com data-zoom abrem por cima da página (sem nova aba). Setas trocam entre as imagens da mesma página.
+  function verImagem(a) {
+    const lista = [...document.querySelectorAll('a[data-zoom]')];
+    let i = Math.max(0, lista.indexOf(a));
+    const fundo = document.createElement('div');
+    fundo.className = 'zoom-fundo';
+    fundo.innerHTML = `<button class="zoom-x" aria-label="Fechar">✕</button>${lista.length > 1 ? '<button class="zoom-seta esq" aria-label="Anterior">‹</button><button class="zoom-seta dir" aria-label="Próxima">›</button>' : ''}<img alt="">`;
+    const img = fundo.querySelector('img');
+    const mostrar = () => { const el = lista[i]; img.src = el.getAttribute('href'); const im = el.querySelector('img'); img.alt = im ? im.alt : ''; };
+    const andar = d => { i = (i + d + lista.length) % lista.length; mostrar(); };
+    const fechar = () => { fundo.remove(); document.removeEventListener('keydown', tecla); document.body.style.overflow = ''; };
+    const tecla = e => { if (e.key === 'Escape') fechar(); else if (e.key === 'ArrowLeft' && lista.length > 1) andar(-1); else if (e.key === 'ArrowRight' && lista.length > 1) andar(1); };
+    fundo.addEventListener('click', e => {
+      if (e.target.closest('.zoom-seta')) andar(e.target.closest('.zoom-seta').classList.contains('esq') ? -1 : 1);
+      else if (e.target !== img) fechar();
+    });
+    document.addEventListener('keydown', tecla);
+    document.body.style.overflow = 'hidden';
+    mostrar();
+    document.body.appendChild(fundo);
+  }
+
   document.addEventListener('click', e => {
+    const z = e.target.closest('a[data-zoom]');
+    if (z && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); verImagem(z); return; }
     const a = e.target.closest('a[data-link]');
     if (!a || e.ctrlKey || e.metaKey) return;
     e.preventDefault(); abrir(a.getAttribute('href'), true);
@@ -965,7 +989,7 @@
   (async () => {
     try { eu = await api('/api/eu'); } catch (e) { eu = null; }
     const conta = document.getElementById('botao-conta');
-    if (eu && eu.logado) { conta.textContent = eu.ficha ? eu.ficha.nome : 'Meu perfil'; conta.href = '/perfil'; conta.setAttribute('data-link', ''); }
+    if (eu && eu.logado) { conta.textContent = eu.ficha ? eu.ficha.nome : 'Meu perfil'; conta.href = '/perfil'; conta.setAttribute('data-link', ''); conta.classList.add('logado'); }
     try {
       const st = await api('/api/status');
       if (st.discord) { const d = document.getElementById('link-discord'); d.href = st.discord; d.hidden = false; }

@@ -163,7 +163,7 @@ func registrarPainel(mux *http.ServeMux) {
 			"raid":   map[string]any{"aberto": aberto, "texto": txtRaid, "protecao": !strings.EqualFold(cfg.RaidProtecaoOffline, "false")},
 			"contagem": map[string]int{
 				"banidos": contarLinhas("banidos.tsv"), "suspeitos": contarLinhas("suspeitos.tsv"),
-				"reports": contarLinhas("reports.tsv"), "jogadores": len(fichas), "staff": contarLinhas("staff.tsv"),
+				"reports": len(reportsAbertos(0)), "jogadores": len(fichas), "staff": contarLinhas("staff.tsv"),
 			},
 			"discord":     disc,
 			"botOnline":   botOn,
