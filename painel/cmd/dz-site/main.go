@@ -211,9 +211,12 @@ func apiKits(w http.ResponseWriter, r *http.Request) {
 	// nomes e tipos dos itens dos kits (do catalogo.json do plugin), pra loja mostrar o que vem em cada kit
 	cat := catalogoItens()
 	nomes := map[int]itemCatalogo{}
+	reserva := nomesReserva()
 	for _, k := range cfg.Kits {
 		for _, i := range k.Itens {
 			if c, ok := cat[i.ID]; ok {
+				nomes[i.ID] = c
+			} else if c, ok := reserva[i.ID]; ok {
 				nomes[i.ID] = c
 			}
 		}
@@ -231,6 +234,33 @@ var (
 	catalogoCache map[int]itemCatalogo
 	catalogoHora  time.Time
 )
+
+var (
+	reservaUma sync.Once
+	reservaMap map[int]itemCatalogo
+)
+
+// nomesReserva: nomes dos itens do California 2 (web/nomes-itens.json, tirado do restoremonarchy.com), pra quando o
+// catalogo.json do plugin ainda não tem os itens do mapa.
+func nomesReserva() map[int]itemCatalogo {
+	reservaUma.Do(func() {
+		reservaMap = map[int]itemCatalogo{}
+		b, err := webFS.ReadFile("web/nomes-itens.json")
+		if err != nil {
+			return
+		}
+		var m map[string]itemCatalogo
+		if json.Unmarshal(b, &m) != nil {
+			return
+		}
+		for k, v := range m {
+			if id, err := strconv.Atoi(k); err == nil {
+				reservaMap[id] = v
+			}
+		}
+	})
+	return reservaMap
+}
 
 // catalogoItens lê o catalogo.json (o plugin grava ao ligar) e guarda até o arquivo mudar.
 func catalogoItens() map[int]itemCatalogo {

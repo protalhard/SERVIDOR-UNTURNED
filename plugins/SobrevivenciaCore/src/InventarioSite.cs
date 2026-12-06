@@ -23,14 +23,16 @@ namespace SobrevivenciaCore
     /// Precisa da permissão "Itens" (ou ser dono).</summary>
     public partial class Plugin
     {
-        float proxInventarios;
+        float proxInventarios, proxCatalogo;
         bool catalogoFeito;
 
         /// <summary>catalogo.json: todos os itens e veículos (id, nome, tipo) pra busca do "dar item" no site.</summary>
-        void GravarCatalogo()
+        /// Devolve false enquanto os itens do mapa (California 2, id >= 4000) não carregaram: aí grava de novo depois.
+        bool GravarCatalogo()
         {
             var itens = new List<ItemAsset>();
             Assets.find(itens);
+            bool temMapa = itens.Any(a => a.id >= 4000);
             var veics = new List<VehicleAsset>();
             Assets.find(veics);
             var sb = new StringBuilder("{\"itens\":[");
@@ -55,6 +57,7 @@ namespace SobrevivenciaCore
             File.WriteAllText(arq + ".tmp", sb.ToString());
             if (File.Exists(arq)) File.Delete(arq);
             File.Move(arq + ".tmp", arq);
+            return temMapa;
         }
         readonly List<string> invResultados = new List<string>();
 
@@ -69,7 +72,8 @@ namespace SobrevivenciaCore
             proxInventarios = Time.realtimeSinceStartup + 2f;
             try
             {
-                if (!catalogoFeito) { catalogoFeito = true; GravarCatalogo(); }
+                // o catálogo saía antes dos itens do mapa carregarem (só os do jogo base): tenta de 30 em 30 s até ter o California 2
+                if (!catalogoFeito && Time.realtimeSinceStartup >= proxCatalogo) { proxCatalogo = Time.realtimeSinceStartup + 30f; catalogoFeito = GravarCatalogo(); }
                 if (!File.Exists(ArqInvVer)) return;
                 if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(ArqInvVer)).TotalSeconds > 20) return;
                 var ids = new HashSet<ulong>();
