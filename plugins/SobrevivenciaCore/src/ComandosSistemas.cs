@@ -154,7 +154,7 @@ namespace SobrevivenciaCore
             var minhas = P.Homes.De(id);
             var existente = P.Homes.Achar(id, nome);
             if (existente != null) { existente.Pos = cama.model.position; P.Homes.Salvar(); Chat.Ok(p, $"Home {nome} atualizada."); return; }
-            int max = P.TemPermissao(p, "home.vip") ? S.HomesVip : S.HomesMax;
+            int max = P.TemPermissao(p, "home.vip,vip.marechal,vip.supremo") ? S.HomesVip : S.HomesMax;
             if (minhas.Count >= max) { Chat.Erro(p, $"Voce ja tem {minhas.Count}/{max} homes. Apague uma com /delhome nome."); return; }
             if (minhas.Any(c => Vector3.Distance(c.Pos, cama.model.position) < 1f))
             { Chat.Erro(p, "Essa cama ja e uma home sua."); return; }
@@ -173,7 +173,7 @@ namespace SobrevivenciaCore
         internal static void Listar(Plugin P, Sistemas S, UnturnedPlayer p)
         {
             var minhas = P.Homes.De(Plugin.Id(p));
-            int max = P.TemPermissao(p, "home.vip") ? S.HomesVip : S.HomesMax;
+            int max = P.TemPermissao(p, "home.vip,vip.marechal,vip.supremo") ? S.HomesVip : S.HomesMax;
             if (minhas.Count == 0) { Chat.Info(p, $"Voce nao tem homes (0/{max}). Fique do lado da sua cama e use /sethome nome."); return; }
             Chat.Para(p, Cor(S.CorTexto, Chat.Forte($"SUAS HOMES ({minhas.Count}/{max})")));
             foreach (var c in minhas)

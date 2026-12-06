@@ -20,6 +20,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/protalhard/servidor-unturned/painel/dados"
@@ -207,7 +208,59 @@ func apiFaccoes(w http.ResponseWriter, r *http.Request) {
 
 func apiKits(w http.ResponseWriter, r *http.Request) {
 	cfg := fonte.LerConfig()
-	jsonOK(w, map[string]any{"kits": nn(cfg.Kits), "lojaXp": nn(cfg.LojaXp), "patentes": nn(cfg.Patentes)})
+	// nomes e tipos dos itens dos kits (do catalogo.json do plugin), pra loja mostrar o que vem em cada kit
+	cat := catalogoItens()
+	nomes := map[int]itemCatalogo{}
+	for _, k := range cfg.Kits {
+		for _, i := range k.Itens {
+			if c, ok := cat[i.ID]; ok {
+				nomes[i.ID] = c
+			}
+		}
+	}
+	jsonOK(w, map[string]any{"kits": nn(cfg.Kits), "lojaXp": nn(cfg.LojaXp), "patentes": nn(cfg.Patentes), "itens": nomes})
+}
+
+type itemCatalogo struct {
+	Nome string `json:"nome"`
+	Tipo string `json:"tipo"`
+}
+
+var (
+	muCatalogo    sync.Mutex
+	catalogoCache map[int]itemCatalogo
+	catalogoHora  time.Time
+)
+
+// catalogoItens lê o catalogo.json (o plugin grava ao ligar) e guarda até o arquivo mudar.
+func catalogoItens() map[int]itemCatalogo {
+	muCatalogo.Lock()
+	defer muCatalogo.Unlock()
+	arq := filepath.Join(fonte.Pasta, "catalogo.json")
+	st, err := os.Stat(arq)
+	if err != nil {
+		return map[int]itemCatalogo{}
+	}
+	if catalogoCache != nil && st.ModTime().Equal(catalogoHora) {
+		return catalogoCache
+	}
+	var c struct {
+		Itens []struct {
+			ID   int    `json:"id"`
+			Nome string `json:"nome"`
+			Tipo string `json:"tipo"`
+		} `json:"itens"`
+	}
+	b, err := os.ReadFile(arq)
+	if err != nil || json.Unmarshal(b, &c) != nil {
+		return map[int]itemCatalogo{}
+	}
+	m := make(map[int]itemCatalogo, len(c.Itens))
+	for _, i := range c.Itens {
+		m[i.ID] = itemCatalogo{i.Nome, i.Tipo}
+	}
+	catalogoCache, catalogoHora = m, st.ModTime()
+	return m
 }
 
 // nn devolve lista vazia em vez de null no JSON.

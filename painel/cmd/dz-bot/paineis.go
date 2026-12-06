@@ -141,9 +141,9 @@ func garantirPaineis(s *discordgo.Session) {
 			"🪖 **Mercenário** (+8 kits) · R$ 30,90\n" +
 			"🎖️ **Comandante** (+11 kits) · R$ 45,30\n" +
 			"💣 **Kit Especial** (Zona Quente, Base ou Raid) · R$ 21,60\n" +
-			"🔴 **Marechal** (3 CIWS por hora, roupa de mercenário avançada, 5 homes) · R$ 45,00\n" +
+			"🔴 **Marechal** (3 CIWS prontas por hora, roupa de mercenário avançada, 5 homes) · R$ 45,00\n" +
 			"🧰 **Cofres** Mochila 8×7 · Bunker 12×9 · Fortaleza 15×14 · a partir de R$ 13,60\n" +
-			"👑 **DZ Supremo** (tudo, 35 dias) · R$ 77,70  |  **Vitalício** · R$ 255,90\n\n" +
+			"👑 **DZ Supremo** (tudo, até o Marechal, 35 dias) · R$ 77,70  |  **Vitalício** · R$ 255,90\n\n" +
 			"Todos por 30 dias, com tag no chat e cargo VIP aqui no Discord.\n**Pague com Pix ou cartão direto no site.** O VIP é liberado sozinho quando o pagamento é aprovado.",
 		Image: &discordgo.MessageEmbedImage{URL: capaURL}, Footer: &discordgo.MessageEmbedFooter{Text: rodape},
 	}}, []discordgo.MessageComponent{linha(

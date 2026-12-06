@@ -290,7 +290,7 @@ namespace SobrevivenciaCore
         void PreencherHomes(UnturnedPlayer p)
         {
             var minhas = Homes.De(Id(p));
-            int max = TemPermissao(p, "home.vip") ? S.HomesVip : S.HomesMax;
+            int max = TemPermissao(p, "home.vip,vip.marechal,vip.supremo") ? S.HomesVip : S.HomesMax;
             for (int i = 0; i < 6; i++)
             {
                 string n = "Home_" + (i + 1);

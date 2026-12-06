@@ -102,7 +102,12 @@ O pack sai de `AnimalManager.packs` pra não renascerem sozinhos; o plugin dá o
 - Roupa tirada pelo painel não volta pro inventário (reflexão no SendWearX do PlayerClothing); o que estava dentro cai no chão.
 - Foto de veículo: `server-files/icones/v<ID>.png` (ainda não tem nenhuma; sem foto o painel desenha pelo tipo).
 
-## Kit pago Marechal (06/12)
-- Pacote `marechal` (R$ 45, 30 dias) no site/Pix: perms `vip.marechal,home.vip` (5 homes), tag [MARECHAL] vermelha #830A0A (`Vips.cs`).
-- `/kit marechal` (1 h): 3x Neutral CIWS 6527, Advanced Mercenary Top 6227 / Bottom 6228, Mercenary Alicepack 6057 (preta),
-  Alice Rig preto 4079. Fica fora do DZ Supremo. Entra no config pela migração v21 (`Sistemas.cs`).
+## Kits pagos e Marechal (06/12)
+- Pacote `marechal` (R$ 45, 30 dias) no site/Pix: perm `vip.marechal`, tag [MARECHAL] vermelha #830A0A (`Vips.cs`). 5 homes = perm
+  `home.vip`, `vip.marechal` ou `vip.supremo` (ComandosSistemas/MenuUI). O DZ Supremo libera o Marechal.
+- Kits pagos revisados (`KitsVipPadrao`, migração v22 troca o conteúdo no config): cada nível um pouco acima dos kits grátis de abates
+  do mesmo patamar, toda arma com o pente certo (conferido no restoremonarchy.com/browser/california-2: página da arma lista pentes e miras).
+  California 2 não tem Medkit; remédio = Bandage 4407, Dressing 4408, Morphine 4419, stims 6268/6269/7018 (7018 = anti-radiação).
+- CIWS 6527 só atira com a CIWS Sentry Gun 6528 + HMG Box 4426 dentro e com energia (gerador): o kit Marechal leva tudo.
+- O kit base grátis (`KitsNovos.cs`) usa o nome "base"; o da loja (Kit Especial / Mercenário) é `basevip`.
+- Loja do site: clicar no pacote abre a janela com cada kit e item (nome e tipo vêm do catalogo.json pelo `/api/kits` → `itens`).
