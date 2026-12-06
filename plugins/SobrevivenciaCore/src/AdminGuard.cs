@@ -106,7 +106,11 @@ namespace SobrevivenciaCore
             try
             {
                 if (!File.Exists(ArqReports)) return new List<string[]>();
-                return File.ReadAllLines(ArqReports).Select(x => x.Split('\t')).Where(c => c.Length >= 7).Reverse().Take(100).ToList();
+                // reports_fechados.txt: o painel do site grava "quando|reportado|quem" de cada report fechado.
+                var arqFechados = Path.Combine(Directory, "reports_fechados.txt");
+                var fechados = File.Exists(arqFechados) ? new HashSet<string>(File.ReadAllLines(arqFechados).Select(x => x.Trim())) : new HashSet<string>();
+                return File.ReadAllLines(ArqReports).Select(x => x.Split('\t')).Where(c => c.Length >= 7 && !fechados.Contains(c[0] + "|" + c[1] + "|" + c[3]))
+                    .Reverse().Take(100).ToList();
             }
             catch { return new List<string[]>(); }
         }
