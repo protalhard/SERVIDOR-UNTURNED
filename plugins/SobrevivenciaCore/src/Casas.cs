@@ -43,8 +43,39 @@ namespace SobrevivenciaCore
             return l;
         }
 
+        /// <summary>Acha a home pelo nome. Primeiro igual (sem ligar pra maiúscula); se não achar, compara só letras e números
+        /// sem acento, então "/home 1" acha a home "1]" e "/home casa" acha "Casa!" (nomes com símbolo digitado sem querer).</summary>
         public Casa Achar(ulong id, string nome)
-            => De(id).FirstOrDefault(c => c.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase));
+        {
+            var minhas = De(id);
+            nome = (nome ?? "").Trim();
+            var exata = minhas.FirstOrDefault(c => c.Nome.Trim().Equals(nome, StringComparison.OrdinalIgnoreCase));
+            if (exata != null) return exata;
+            var chave = Chave(nome);
+            if (chave.Length == 0) return null;
+            var parecidas = minhas.Where(c => Chave(c.Nome) == chave).ToList();
+            return parecidas.Count == 1 ? parecidas[0] : null;
+        }
+
+        /// <summary>Nome só com letras, números e espaço simples (o que sobra de símbolos sai). Usado no /sethome e /renamehome.</summary>
+        public static string NomeLimpo(string nome)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var ch in nome ?? "")
+                if (char.IsLetterOrDigit(ch) || ch == '-' || ch == '_') sb.Append(ch);
+                else if (char.IsWhiteSpace(ch) && sb.Length > 0 && sb[sb.Length - 1] != ' ') sb.Append(' ');
+            var r = sb.ToString().Trim();
+            return r.Length > 20 ? r.Substring(0, 20).Trim() : r;
+        }
+
+        static string Chave(string nome)
+        {
+            var d = (nome ?? "").Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder();
+            foreach (var ch in d)
+                if (char.IsLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
+            return sb.ToString();
+        }
 
         public void Salvar()
         {

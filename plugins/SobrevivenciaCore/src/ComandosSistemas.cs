@@ -145,8 +145,8 @@ namespace SobrevivenciaCore
         protected override void Rodar(UnturnedPlayer p, string[] a)
         {
             if (a.Length < 1) { Chat.Info(p, "Fique do lado da sua cama e use: /sethome nome"); return; }
-            var nome = Chat.Limpar(string.Join(" ", a)).Replace('\t', ' ');
-            if (nome.Length > 20) nome = nome.Substring(0, 20);
+            var nome = Casas.NomeLimpo(string.Join(" ", a));
+            if (nome.Length == 0) { Chat.Erro(p, "Use so letras e numeros no nome. Ex.: /sethome casa1"); return; }
             var id = Plugin.Id(p);
             var cama = Casas.CamaPerto(p.Position, id, p.Player.quests.groupID.m_SteamID);
             if (cama == null) { Chat.Erro(p, "Fique do lado de uma cama sua (ate 4 m)."); return; }
@@ -214,9 +214,9 @@ namespace SobrevivenciaCore
             var id = Plugin.Id(p);
             var c = P.Homes.Achar(id, a[0]);
             if (c == null) { Chat.Erro(p, "Home nao encontrada. Veja com /homes."); return; }
-            var novo = Chat.Limpar(string.Join(" ", a.Skip(1))).Replace('\t', ' ');
-            if (novo.Length > 20) novo = novo.Substring(0, 20);
-            if (P.Homes.Achar(id, novo) != null) { Chat.Erro(p, "Voce ja tem uma home com esse nome."); return; }
+            var novo = Casas.NomeLimpo(string.Join(" ", a.Skip(1)));
+            if (novo.Length == 0) { Chat.Erro(p, "Use so letras e numeros no nome novo."); return; }
+            var outra = P.Homes.Achar(id, novo); if (outra != null && outra != c) { Chat.Erro(p, "Voce ja tem uma home com esse nome."); return; }
             var antigo = c.Nome;
             c.Nome = novo;
             P.Homes.Salvar();
