@@ -755,7 +755,7 @@
     };
     b.classList.remove('menu-compacto', 'menu-apertado');
     if (getComputedStyle(m).display !== 'none') {
-      if (cheio()) b.classList.add('menu-apertado'); // primeiro esconde o botão do Discord e encurta o nome
+      if (cheio()) b.classList.add('menu-apertado'); // primeiro esconde o botão do Discord e encurta o nome (só o nome logado; "Entrar com Steam" nunca corta)
       if (cheio()) b.classList.add('menu-compacto');
     }
     marcarMenu();
@@ -965,7 +965,7 @@
   (async () => {
     try { eu = await api('/api/eu'); } catch (e) { eu = null; }
     const conta = document.getElementById('botao-conta');
-    if (eu && eu.logado) { conta.textContent = eu.ficha ? eu.ficha.nome : 'Meu perfil'; conta.href = '/perfil'; conta.setAttribute('data-link', ''); }
+    if (eu && eu.logado) { conta.textContent = eu.ficha ? eu.ficha.nome : 'Meu perfil'; conta.href = '/perfil'; conta.setAttribute('data-link', ''); conta.classList.add('logado'); }
     try {
       const st = await api('/api/status');
       if (st.discord) { const d = document.getElementById('link-discord'); d.href = st.discord; d.hidden = false; }

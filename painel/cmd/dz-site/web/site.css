@@ -71,7 +71,7 @@ body.menu-compacto #link-discord { display: none; }
 .marca, .topo-dir, .menu { flex-shrink: 0; }
 body.menu-compacto .menu-luz { display: none; }
 body.menu-apertado #link-discord { display: none; }
-body.menu-apertado #botao-conta { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+body.menu-apertado #botao-conta.logado { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
 
 
 /* títulos de página */
