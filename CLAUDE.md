@@ -110,4 +110,5 @@ O pack sai de `AnimalManager.packs` pra não renascerem sozinhos; o plugin dá o
   California 2 não tem Medkit; remédio = Bandage 4407, Dressing 4408, Morphine 4419, stims 6268/6269/7018 (7018 = anti-radiação).
 - CIWS 6527 só atira com a CIWS Sentry Gun 6528 + HMG Box 4426 dentro e com energia (gerador): o kit Marechal leva tudo.
 - O kit base grátis (`KitsNovos.cs`) usa o nome "base"; o da loja (Kit Especial / Mercenário) é `basevip`.
-- Loja do site: clicar no pacote abre a janela com cada kit e item (nome e tipo vêm do catalogo.json pelo `/api/kits` → `itens`).
+- Loja do site: clicar no pacote abre a janela com cada kit e item (nome e tipo vêm do catalogo.json pelo `/api/kits` → `itens`;
+  item que falta lá usa `web/nomes-itens.json`, nomes do California 2). O plugin regrava o catalogo.json até os itens do mapa carregarem.
