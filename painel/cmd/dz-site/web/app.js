@@ -367,7 +367,7 @@
       const permsDe = k => (k.permissao || '').split(',').map(x => x.trim());
       const listaKit = k => `<div class="vk-kit"><div class="vk-topo"><b>${esc(k.titulo || k.nome)}</b><span class="mono">/kit ${esc(k.nome)} · a cada ${espera(k.espera)}</span></div>
           <p class="fraco">${esc(k.descricao)}</p>
-          <div class="vk-itens">${(k.itens || []).map(i => { const n = itensNome[i.id] || {}; return `<div class="vk-item"><span class="vk-foto"><img src="/icones/${i.id}.png?f=0" alt="" loading="lazy" onerror="this.remove()"></span>
+          <div class="vk-itens">${(k.itens || []).map(i => { const n = itensNome[i.id] || {}; return `<div class="vk-item"><span class="vk-foto"><img src="/icones/${i.id}.png?f=1" alt="" loading="lazy" onerror="this.remove()"></span>
             <span class="vk-qtd">${i.quantidade || 1}×</span><span class="vk-nome">${esc(n.nome || 'Item ' + i.id)}<small>${esc(tipoPt[n.tipo] || n.tipo || '')}</small></span></div>`; }).join('')}</div></div>`;
       const abrirPacote = id => {
         const p = [...S, ...P].find(x => x.id === id);
