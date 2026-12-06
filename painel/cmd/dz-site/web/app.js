@@ -54,6 +54,9 @@
     { id: 'comandante', aba: 'kits', nome: 'Comandante', selo: 'NÍVEL 3', cor: '#ff3d00', foto: 'torre-noite', preco: 45.30, dias: 30,
       desc: 'Libera +11 kits.', itens: ['Kits Comandante 1 e 2 (30 min)', 'Kit Zona Quente (1 h)', 'Inclui todos os kits do Mercenário', 'Tag [COMANDANTE] no chat', 'Cargo VIP no Discord'],
       kits: ['comandante1', 'comandante2', 'zonaquente'] },
+    { id: 'marechal', aba: 'especiais', nome: 'Marechal', selo: 'MARECHAL', cor: '#c41414', foto: 'torre-noite', preco: 45.00, dias: 30,
+      desc: 'Kit pesado de 1 em 1 hora, tag vermelha e mais homes.', itens: ['3 sentinelas CIWS por hora', 'Roupa de mercenário avançada', 'Alicepack de mercenário preta e Alice Rig preto', '5 homes', 'Tag [MARECHAL] vermelha no chat', 'Cargo VIP no Discord'],
+      kits: ['marechal'] },
     { id: 'especial', aba: 'especiais', nome: 'Kit Especial', selo: 'ESPECIAL', cor: '#ffb020', foto: 'deserto', preco: 21.60, dias: 30,
       desc: 'Escolha 1 dos 3 kits especiais.', itens: ['Escolha 1: Zona Quente, Base ou Raid', 'Esperas diferentes (1 h, 12 h, 24 h)', 'Tag do kit no chat', 'Cargo VIP no Discord'],
       kits: ['zonaquente', 'base', 'raid'] },
@@ -64,7 +67,7 @@
     { id: 'cofre-fortaleza', slots: [15, 14], aba: 'cofres', nome: 'Cofre Fortaleza', selo: '15×14', cor: '#ffb020', foto: 'farol', preco: 42.90, dias: 30,
       desc: 'Os 3 cofres, o maior do servidor.', itens: ['Cofres 8×7, 12×9 e 15×14 (210 espaços)', 'Tag [FORTALEZA] no chat', 'Cargo VIP no Discord'] },
   ];
-  const separado = P.reduce((t, p) => t + p.preco, 0);
+  const separado = P.filter(p => p.id !== 'marechal').reduce((t, p) => t + p.preco, 0); // o Marechal fica fora do Supremo
   const S = [
     { id: 'supremo', nome: 'DZ Supremo', selo: 'TUDO INCLUSO', preco: 77.70, per: '35 dias', foto: 'ponte-por-do-sol',
       desc: 'Tudo que o servidor tem, por 30 dias + 5 de bônus.', itens: ['Libera +12 kits', 'Libera os 3 cofres', '30 dias + 5 dias de bônus', `Economize ${Math.round(100 - 100 * 77.70 / separado)}% comprando tudo junto`] },

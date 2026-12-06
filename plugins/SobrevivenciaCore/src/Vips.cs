@@ -18,6 +18,8 @@ namespace SobrevivenciaCore
         public class EstadoVips { public Dictionary<ulong, List<VipAtivo>> Jogadores = new Dictionary<ulong, List<VipAtivo>>(); public HashSet<string> Pagamentos = new HashSet<string>(); }
 
         EstadoVips vips;
+        /// <summary>Vermelho escuro da tag [MARECHAL] (cor que o jogador mandou na imagem).</summary>
+        const string CorMarechal = "#830A0A";
         string ArqVips => Path.Combine(Directory, "vips.json");
 
         EstadoVips Vips()
@@ -55,6 +57,7 @@ namespace SobrevivenciaCore
                 case "cofre-mochila": perms = "vault.vip"; tag = "COFRE"; break;
                 case "cofre-bunker": perms = "vault.vip,vault.grande"; tag = "BUNKER"; break;
                 case "cofre-fortaleza": perms = "vault.vip,vault.grande,vault.ultra"; tag = "FORTALEZA"; break;
+                case "marechal": perms = "vip.marechal,home.vip"; tag = "MARECHAL"; break;
                 case "supremo": perms = "vip.supremo"; dias = 35; tag = "SUPREMO"; break;
                 case "supremo-vitalicio": perms = "vip.supremo"; dias = 0; tag = "SUPREMO"; break;
                 default: return false;
@@ -77,7 +80,8 @@ namespace SobrevivenciaCore
             var l = VipsAtivos(id);
             if (l.Count == 0) return "";
             var v = l.FirstOrDefault(x => x.Pacote.StartsWith("supremo")) ?? l.OrderByDescending(x => x.Comprou).First();
-            return Chat.Cor(v.Pacote.StartsWith("supremo") ? "#FFD24A" : "#FFB020", "[" + v.Tag + "]") + " ";
+            var cor = v.Pacote.StartsWith("supremo") ? "#FFD24A" : v.Pacote == "marechal" ? CorMarechal : "#FFB020";
+            return Chat.Cor(cor, "[" + v.Tag + "]") + " ";
         }
 
         string DarVip(ulong steam, string pacote, string escolha, string pagamento)

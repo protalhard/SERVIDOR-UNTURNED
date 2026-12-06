@@ -101,3 +101,8 @@ O pack sai de `AnimalManager.packs` pra não renascerem sozinhos; o plugin dá o
   as ações (`inv_retirar`, `inv_dar`, `inv_veiculo`, `inv_kit`, `inv_dinheiro` no admin_comandos.txt) em `inv_resultados.json`.
 - Roupa tirada pelo painel não volta pro inventário (reflexão no SendWearX do PlayerClothing); o que estava dentro cai no chão.
 - Foto de veículo: `server-files/icones/v<ID>.png` (ainda não tem nenhuma; sem foto o painel desenha pelo tipo).
+
+## Kit pago Marechal (06/12)
+- Pacote `marechal` (R$ 45, 30 dias) no site/Pix: perms `vip.marechal,home.vip` (5 homes), tag [MARECHAL] vermelha #830A0A (`Vips.cs`).
+- `/kit marechal` (1 h): 3x Neutral CIWS 6527, Advanced Mercenary Top 6227 / Bottom 6228, Mercenary Alicepack 6057 (preta),
+  Alice Rig preto 4079. Fica fora do DZ Supremo. Entra no config pela migração v21 (`Sistemas.cs`).
