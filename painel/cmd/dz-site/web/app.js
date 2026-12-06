@@ -45,21 +45,21 @@
     { id: 'iniciante', aba: 'kits', nome: 'Kit Iniciante', selo: 'ENTRADA', cor: '#c9cdd3', foto: 'vila', preco: 6.40, dias: 30,
       desc: 'Escolha 1 dos 3 kits de iniciante.', itens: ['Escolha 1: Andarilho, Batedor ou Saqueador', 'Espera de 30 min', 'Tag do kit no chat', 'Cargo VIP no Discord'],
       kits: ['andarilho', 'batedor', 'saqueador'] },
-    { id: 'bandido', aba: 'kits', nome: 'Bandido', selo: 'NÍVEL 1', cor: '#ffb020', foto: 'mercado', preco: 19.40, dias: 30,
+    { id: 'bandido', aba: 'kits', perm: 'vip.bandido', nome: 'Bandido', selo: 'NÍVEL 1', cor: '#ffb020', foto: 'mercado', preco: 19.40, dias: 30,
       desc: 'Libera +5 kits.', itens: ['Kits Bandido 1 e 2 (30 min)', 'Inclui os 3 kits de iniciante', 'Tag [BANDIDO] no chat', 'Cargo VIP no Discord'],
       kits: ['bandido1', 'bandido2'] },
-    { id: 'mercenario', aba: 'kits', nome: 'Mercenário', selo: 'NÍVEL 2', cor: '#ff5a00', foto: 'bunker', preco: 30.90, dias: 30,
-      desc: 'Libera +8 kits.', itens: ['Kits Mercenário 1 e 2 (30 min)', 'Kit Base (12 h)', 'Inclui todos os kits do Bandido', 'Tag [MERCENÁRIO] no chat', 'Cargo VIP no Discord'],
-      kits: ['mercenario1', 'mercenario2', 'base'] },
-    { id: 'comandante', aba: 'kits', nome: 'Comandante', selo: 'NÍVEL 3', cor: '#ff3d00', foto: 'torre-noite', preco: 45.30, dias: 30,
+    { id: 'mercenario', aba: 'kits', perm: 'vip.mercenario', nome: 'Mercenário', selo: 'NÍVEL 2', cor: '#ff5a00', foto: 'bunker', preco: 30.90, dias: 30,
+      desc: 'Libera +8 kits.', itens: ['Kits Mercenário 1 e 2 (30 min)', 'Kit Base VIP de metal (12 h)', 'Inclui todos os kits do Bandido', 'Tag [MERCENÁRIO] no chat', 'Cargo VIP no Discord'],
+      kits: ['mercenario1', 'mercenario2', 'basevip'] },
+    { id: 'comandante', aba: 'kits', perm: 'vip.comandante', nome: 'Comandante', selo: 'NÍVEL 3', cor: '#ff3d00', foto: 'torre-noite', preco: 45.30, dias: 30,
       desc: 'Libera +11 kits.', itens: ['Kits Comandante 1 e 2 (30 min)', 'Kit Zona Quente (1 h)', 'Inclui todos os kits do Mercenário', 'Tag [COMANDANTE] no chat', 'Cargo VIP no Discord'],
       kits: ['comandante1', 'comandante2', 'zonaquente'] },
-    { id: 'marechal', aba: 'especiais', nome: 'Marechal', selo: 'MARECHAL', cor: '#c41414', foto: 'torre-noite', preco: 45.00, dias: 30,
-      desc: 'Kit pesado de 1 em 1 hora, tag vermelha e mais homes.', itens: ['3 sentinelas CIWS por hora', 'Roupa de mercenário avançada', 'Alicepack de mercenário preta e Alice Rig preto', '5 homes', 'Tag [MARECHAL] vermelha no chat', 'Cargo VIP no Discord'],
+    { id: 'marechal', aba: 'especiais', perm: 'vip.marechal', nome: 'Marechal', selo: 'MARECHAL', cor: '#c41414', foto: 'torre-noite', preco: 45.00, dias: 30,
+      desc: 'Kit pesado de 1 em 1 hora, tag vermelha e mais homes.', itens: ['3 sentinelas CIWS prontas (arma, munição e gerador) por hora', 'Roupa de mercenário avançada', 'Alicepack de mercenário preta e Alice Rig preto', '5 homes', 'Tag [MARECHAL] vermelha no chat', 'Cargo VIP no Discord'],
       kits: ['marechal'] },
     { id: 'especial', aba: 'especiais', nome: 'Kit Especial', selo: 'ESPECIAL', cor: '#ffb020', foto: 'deserto', preco: 21.60, dias: 30,
-      desc: 'Escolha 1 dos 3 kits especiais.', itens: ['Escolha 1: Zona Quente, Base ou Raid', 'Esperas diferentes (1 h, 12 h, 24 h)', 'Tag do kit no chat', 'Cargo VIP no Discord'],
-      kits: ['zonaquente', 'base', 'raid'] },
+      desc: 'Escolha 1 dos 3 kits especiais.', itens: ['Escolha 1: Zona Quente, Base VIP ou Raid', 'Esperas diferentes (1 h, 12 h, 24 h)', 'Tag do kit no chat', 'Cargo VIP no Discord'],
+      kits: ['zonaquente', 'basevip', 'raid'] },
     { id: 'cofre-mochila', slots: [8, 7], aba: 'cofres', nome: 'Cofre Mochila', selo: '8×7', cor: '#ffd08a', foto: 'neblina', preco: 13.60, dias: 30,
       desc: 'Seu /vault vira 8×7.', itens: ['Cofre 8×7 (56 espaços)', 'Tag [COFRE] no chat', 'Cargo VIP no Discord'] },
     { id: 'cofre-bunker', slots: [12, 9], aba: 'cofres', nome: 'Cofre Bunker', selo: '12×9', cor: '#ff8a3d', foto: 'colinas', preco: 22.90, dias: 30,
@@ -67,12 +67,13 @@
     { id: 'cofre-fortaleza', slots: [15, 14], aba: 'cofres', nome: 'Cofre Fortaleza', selo: '15×14', cor: '#ffb020', foto: 'farol', preco: 42.90, dias: 30,
       desc: 'Os 3 cofres, o maior do servidor.', itens: ['Cofres 8×7, 12×9 e 15×14 (210 espaços)', 'Tag [FORTALEZA] no chat', 'Cargo VIP no Discord'] },
   ];
-  const separado = P.filter(p => p.id !== 'marechal').reduce((t, p) => t + p.preco, 0); // o Marechal fica fora do Supremo
+  const separado = P.reduce((t, p) => t + p.preco, 0);
+  const nKitsPagos = new Set(P.flatMap(p => p.kits || [])).size;
   const S = [
     { id: 'supremo', nome: 'DZ Supremo', selo: 'TUDO INCLUSO', preco: 77.70, per: '35 dias', foto: 'ponte-por-do-sol',
-      desc: 'Tudo que o servidor tem, por 30 dias + 5 de bônus.', itens: ['Libera +12 kits', 'Libera os 3 cofres', '30 dias + 5 dias de bônus', `Economize ${Math.round(100 - 100 * 77.70 / separado)}% comprando tudo junto`] },
+      perm: 'vip.supremo', desc: 'Tudo que o servidor tem, por 30 dias + 5 de bônus.', itens: [`Libera os ${nKitsPagos} kits pagos (Marechal incluso)`, 'Libera os 3 cofres', '30 dias + 5 dias de bônus', `Economize ${Math.round(100 - 100 * 77.70 / separado)}% comprando tudo junto`] },
     { id: 'supremo-vitalicio', nome: 'DZ Supremo Vitalício', selo: 'PRA SEMPRE', preco: 255.90, per: 'vitalício', foto: 'palmeiras',
-      desc: 'Paga uma vez, é seu pra sempre.', itens: ['Libera +12 kits', 'Libera os 3 cofres', 'Vitalício', 'Tag [SUPREMO] dourada no chat'] },
+      perm: 'vip.supremo', desc: 'Paga uma vez, é seu pra sempre.', itens: [`Libera os ${nKitsPagos} kits pagos (Marechal incluso)`, 'Libera os 3 cofres', 'Vitalício', 'Tag [SUPREMO] dourada no chat'] },
   ];
 
   // Eventos automáticos e missões (o que o plugin faz; mudar aqui se mudar a config do jogo)
@@ -327,10 +328,6 @@
       const d = await api('/api/kits').catch(() => ({ kits: [] }));
       const kits = d.kits || [];
       const real = v => 'R$ ' + v.toFixed(2).replace('.', ',');
-      const conteudo = nomes => nomes.map(n => kits.find(k => k.nome === n)).filter(Boolean).map(k => `
-        <div class="vip-kit"><div class="vip-kit-topo"><b>${esc(k.titulo || k.nome)}</b><span class="mono fraco">/kit ${esc(k.nome)} · ${espera(k.espera)}</span></div>
-          <p class="fraco">${esc(k.descricao)}</p>
-          <div class="vip-itens">${(k.itens || []).map(i => `<span class="vip-item" title="ID ${i.id}"><img src="/icones/${i.id}.png?f=0" alt="" loading="lazy" onerror="this.parentNode.remove()">${i.quantidade > 1 ? `<small>x${i.quantidade}</small>` : ''}</span>`).join('')}</div></div>`).join('');
       const todosKits = P.flatMap(p => p.kits || []);
       const idsDe = nomes => [...new Set(nomes.map(n => kits.find(k => k.nome === n)).filter(Boolean).flatMap(k => (k.itens || []).map(i => i.id)))];
       // foto: render do pacote (img/vip/<id>.webp) quando existir; enquanto isso, as fotos dos itens dos kits
@@ -345,23 +342,60 @@
       try { pix = await fetch('/api/pix/status', { credentials: 'same-origin' }).then(r => r.json()); } catch { }
       const botaoDe = p => pix.ativo ? `<a class="botao vip-comprar" href="/comprar?pacote=${esc(p.id)}" data-link><span class="vip-formas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM3 12l4-4 4 4-4 4zM13 12l4-4 4 4-4 4z"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>COMPRAR</a>`
         : `<button class="botao vip-comprar" disabled title="O pagamento abre em breve">🔒 EM BREVE</button>`;
-      const cartao = p => `<div class="painel vip-card" data-aba="${p.aba}" style="--vc:${p.cor}">
+      const cartao = p => `<div class="painel vip-card${p.kits ? ' abre' : ''}" data-aba="${p.aba}" data-p="${esc(p.id)}" style="--vc:${p.cor}">
           ${fotoVip(p)}
           <span class="vip-selo">[${esc(p.selo)}]</span>
           <h3>${esc(p.nome)}</h3><p class="fraco">${esc(p.desc)}</p>
           <div class="vip-preco">${real(p.preco)}<small> / ${p.dias} dias</small></div>
           <ul class="vip-lista">${p.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-          ${p.kits ? `<details class="vip-detalhes"><summary>DETALHES</summary>${conteudo(p.kits)}</details>` : ''}
+          ${p.kits ? `<button type="button" class="vip-ver">VER TUDO QUE VEM NO KIT</button>` : ''}
           ${botaoDe(p)}
         </div>`;
-      const supremo = p => `<div class="painel vip-supremo" data-aba="supremo">
+      const supremo = p => `<div class="painel vip-supremo abre" data-aba="supremo" data-p="${esc(p.id)}">
           ${fotoVip(p, true)}
           <div class="vip-meio"><span class="vip-selo">[${esc(p.selo)}]</span><h3>${esc(p.nome)}</h3><p class="fraco">${esc(p.desc)}</p>
-            <ul class="vip-lista duas">${p.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+            <ul class="vip-lista duas">${p.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="vip-ver">VER TODOS OS KITS INCLUSOS</button></div>
           <div class="vip-dir">${p.id === 'supremo' ? `<div class="fraco mono" style="font-size:11px">COMPRANDO TUDO SEPARADO</div><s class="fraco">${real(separado)}</s>` : ''}
             <div class="vip-preco grande">${real(p.preco)}<small> / ${p.per}</small></div>${botaoDe(p)}</div>
         </div>`;
+      // janela com tudo que vem: cada kit com foto, quantidade, nome e tipo de cada item
+      const itensNome = d.itens || {};
+      const tipoPt = { GUN: 'Arma', MAGAZINE: 'Munição', SIGHT: 'Mira', BARREL: 'Cano', TACTICAL: 'Tático', GRIP: 'Empunhadura', SHIRT: 'Camisa', PANTS: 'Calça',
+        HAT: 'Capacete/chapéu', VEST: 'Colete', BACKPACK: 'Mochila', MASK: 'Máscara', GLASSES: 'Óculos', MEDICAL: 'Remédio', FOOD: 'Comida', WATER: 'Bebida',
+        MELEE: 'Corpo a corpo', SENTRY: 'Sentinela', BARRICADE: 'Construção', STRUCTURE: 'Estrutura', STORAGE: 'Baú/cofre', GENERATOR: 'Gerador', FUEL: 'Combustível',
+        CHARGE: 'Explosivo', DETONATOR: 'Detonador', THROWABLE: 'Arremessável', TRAP: 'Armadilha', OPTIC: 'Binóculo', CLAIM: 'Claim Flag', LIBRARY: 'Cofre' };
+      const permsDe = k => (k.permissao || '').split(',').map(x => x.trim());
+      const listaKit = k => `<div class="vk-kit"><div class="vk-topo"><b>${esc(k.titulo || k.nome)}</b><span class="mono">/kit ${esc(k.nome)} · a cada ${espera(k.espera)}</span></div>
+          <p class="fraco">${esc(k.descricao)}</p>
+          <div class="vk-itens">${(k.itens || []).map(i => { const n = itensNome[i.id] || {}; return `<div class="vk-item"><span class="vk-foto"><img src="/icones/${i.id}.png?f=0" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="vk-qtd">${i.quantidade || 1}×</span><span class="vk-nome">${esc(n.nome || 'Item ' + i.id)}<small>${esc(tipoPt[n.tipo] || n.tipo || '')}</small></span></div>`; }).join('')}</div></div>`;
+      const abrirPacote = id => {
+        const p = [...S, ...P].find(x => x.id === id);
+        if (!p) return;
+        const proprios = (p.kits || []).map(n => kits.find(k => k.nome === n)).filter(Boolean);
+        const tambem = p.perm ? kits.filter(k => permsDe(k).includes(p.perm) && !proprios.includes(k)) : [];
+        const fundo = document.createElement('div');
+        fundo.className = 'vk-fundo';
+        fundo.innerHTML = `<div class="vk-janela painel" role="dialog" aria-modal="true" style="--vc:${p.cor || 'var(--c2)'}">
+            <button type="button" class="vk-fechar" aria-label="Fechar">×</button>
+            <span class="vip-selo">[${esc(p.selo)}]</span><h2>${esc(p.nome)}</h2><p class="fraco">${esc(p.desc)}</p>
+            <ul class="vip-lista">${p.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            ${p.id === 'iniciante' || p.id === 'especial' ? '<p class="vk-aviso">Você escolhe 1 destes kits na hora da compra.</p>' : ''}
+            ${proprios.map(listaKit).join('')}
+            ${tambem.length ? `<h3 class="vk-sub">${proprios.length ? 'Também libera' : 'Kits inclusos'}</h3>${tambem.map(listaKit).join('')}` : ''}
+            <div class="vk-rodape"><span class="vip-preco">${real(p.preco)}<small> / ${p.per || p.dias + ' dias'}</small></span>${botaoDe(p)}</div></div>`;
+        const fechar = () => { fundo.remove(); document.removeEventListener('keydown', tecla); };
+        const tecla = e => { if (e.key === 'Escape') fechar(); };
+        fundo.onclick = e => { if (e.target === fundo || e.target.closest('.vk-fechar')) fechar(); };
+        fundo.querySelector('.vip-comprar') && fundo.querySelector('.vip-comprar').addEventListener('click', fechar);
+        document.addEventListener('keydown', tecla);
+        document.body.appendChild(fundo);
+      };
       setTimeout(() => {
+        document.querySelectorAll('.abre[data-p]').forEach(c => c.addEventListener('click', e => {
+          if (e.target.closest('.vip-comprar')) return;
+          abrirPacote(c.dataset.p);
+        }));
         document.querySelectorAll('.vip-abas button').forEach(b => b.onclick = () => {
           document.querySelectorAll('.vip-abas button').forEach(x => x.classList.toggle('ativo', x === b));
           document.querySelectorAll('[data-aba]').forEach(c => { c.style.display = b.dataset.f === 'todos' || c.dataset.aba === b.dataset.f ? '' : 'none'; });

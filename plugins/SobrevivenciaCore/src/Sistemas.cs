@@ -547,12 +547,18 @@ namespace SobrevivenciaCore
                 VersaoPadroes = 20;
                 mudou = true;
             }
-            // v21 (pedido de jogador em 06/12): kit pago Marechal
-            if (VersaoPadroes < 21)
+            // v21 (06/12): kit pago Marechal. v22 (06/12, pedido do dono): kits pagos revisados (troca o conteúdo pelo novo
+            // padrão), Base VIP separada do kit base grátis (o "base" grátis do KitsNovos tinha tomado o nome) e o Supremo libera o Marechal
+            if (VersaoPadroes < 22)
             {
                 foreach (var k in KitsVipPadrao())
-                    if (k.Nome == "marechal" && !Kits.Exists(x => x.Nome.Equals(k.Nome, StringComparison.OrdinalIgnoreCase))) Kits.Add(k);
-                VersaoPadroes = 21;
+                {
+                    if (k.Nome == "discord") continue;
+                    var atual = Kits.Find(x => x.Nome.Equals(k.Nome, StringComparison.OrdinalIgnoreCase));
+                    if (atual == null) Kits.Add(k);
+                    else { atual.Titulo = k.Titulo; atual.Descricao = k.Descricao; atual.Permissao = k.Permissao; atual.Espera = k.Espera; atual.Itens = k.Itens; }
+                }
+                VersaoPadroes = 22;
                 mudou = true;
             }
             // config antiga sem bônus/título nos kits de rank: copia do padrão
@@ -592,51 +598,54 @@ namespace SobrevivenciaCore
             new Kit { Nome = "discord", Titulo = "Discord", Permissao = "discord", Espera = 14400,
                 Descricao = "Quem vinculou a Steam no Discord: mochila, comida, agua, curativos e uma Viper",
                 Itens = L(I(4600), I(4523), I(4525, 2), I(4301, 2), I(4400, 2), I(4406, 4)) },
+            // Kits pagos revisados em 06/12 (pedido do dono): cada nível um pouco acima dos kits grátis de abates do mesmo
+            // patamar (Iniciante > kits livres; Bandido > Capanga/Policial; Mercenário > Cabo/Merc; Comandante e Marechal >
+            // Soldado/Sniper). Toda arma vem com o pente que serve nela (conferido no California 2) e a roupa vem completa.
             // iniciantes (o pacote de entrada libera 1 dos 3; os níveis VIP liberam os 3)
             new Kit { Nome = "andarilho", Titulo = "Andarilho", Permissao = "vip.andarilho," + PBandido, Espera = 1800,
-                Descricao = "Viper, mochila media, comida, agua e curativos",
-                Itens = L(I(4523), I(4525, 3), I(4137), I(4301, 2), I(4400, 2), I(4407, 3)) },
+                Descricao = "Viper com 4 pentes, mochila de trilha, faca militar, comida, agua e curativos",
+                Itens = L(I(4523), I(4525, 4), I(4600), I(4813), I(4301, 2), I(4400, 2), I(4407, 4), I(4408, 2)) },
             new Kit { Nome = "batedor", Titulo = "Batedor", Permissao = "vip.batedor," + PBandido, Espera = 1800,
-                Descricao = "Quicksilver, colete leve, binoculo e curativos",
-                Itens = L(I(4724), I(4726, 3), I(4104), I(4407, 3), I(4400)) },
+                Descricao = "Quicksilver com 4 pentes, colete, mochila de couro, binoculo e curativos",
+                Itens = L(I(4724), I(4726, 4), I(4104), I(4137), I(4190), I(4407, 4), I(4400)) },
             new Kit { Nome = "saqueador", Titulo = "Saqueador", Permissao = "vip.saqueador," + PBandido, Espera = 1800,
-                Descricao = "Shorty com cartuchos, mochila e ferramentas",
-                Itens = L(I(4098), I(4198, 4), I(4600), I(4700), I(4407, 2)) },
+                Descricao = "Shorty com 8 cartuchos, mochila de trilha, machado, MRE e curativos",
+                Itens = L(I(4098), I(4198, 8), I(4600), I(4700), I(4305), I(4407, 3)) },
             // BANDIDO
             new Kit { Nome = "bandido1", Titulo = "Bandido", Permissao = PBandido, Espera = 1800,
-                Descricao = "Maplestrike com 3 pentes militares, colete e medkit",
-                Itens = L(I(4518), I(4820, 3), I(4052), I(4414), I(4407, 3)) },
+                Descricao = "Maplestrike com mira holo e 4 pentes militares, colete, capacete e mochila militar",
+                Itens = L(I(4518), I(4820, 4), I(4528), I(4052), I(4060), I(4064), I(4407, 4), I(4408, 2)) },
             new Kit { Nome = "bandido2", Titulo = "Bandido", Permissao = PBandido, Espera = 1800,
-                Descricao = "Arachnid com 3 pentes, mochila militar e mira holografica",
-                Itens = L(I(6256), I(6224, 3), I(4064), I(4206), I(4407, 3)) },
+                Descricao = "Arachnid com mira holografica e 4 pentes, colete SWAT, capacete de choque e mochila militar",
+                Itens = L(I(6256), I(6224, 4), I(4206), I(4036), I(4026), I(4064), I(4407, 4), I(4408, 2)) },
             // MERCENARIO
             new Kit { Nome = "mercenario1", Titulo = "Mercenario", Permissao = PMercenario, Espera = 1800,
-                Descricao = "Roupa de mercenario, Maplestrike com Ares 4x e 4 pentes",
-                Itens = L(I(4080), I(4082), I(4084), I(4086), I(4518), I(4820, 4), I(6409), I(4414)) },
+                Descricao = "Roupa completa de mercenario, Maplestrike com Ares 4x e 5 pentes, pistola Talon",
+                Itens = L(I(4080), I(4082), I(4084), I(4088), I(4066), I(4518), I(4820, 5), I(6409), I(4119), I(4118, 2), I(4407, 4), I(4419)) },
             new Kit { Nome = "mercenario2", Titulo = "Mercenario", Permissao = PMercenario, Espera = 1800,
-                Descricao = "Doorkicker com 6 cartuchos, colete pesado e estimulante",
-                Itens = L(I(4526), I(4198, 6), I(4077), I(6269), I(4414)) },
-            new Kit { Nome = "base", Titulo = "Base", Permissao = "vip.base," + PMercenario, Espera = 43200,
-                Descricao = "Pra levantar a base: portoes, cercas, bau grande e cofre",
-                Itens = L(I(7200, 2), I(4449, 2), I(6184), I(6957), I(4995)) },
+                Descricao = "Doorkicker com 10 cartuchos, colete e capacete pesados, mochila de mercenario e pistola Talon",
+                Itens = L(I(4526), I(4198, 10), I(6079), I(6083), I(4066), I(4119), I(4118, 2), I(6269), I(4407, 4)) },
+            new Kit { Nome = "basevip", Titulo = "Base VIP", Permissao = "vip.base," + PMercenario, Espera = 43200,
+                Descricao = "Base de metal: portas e paredes de metal, chapas, arame farpado, 2 caixas industriais, 2 cofres, gerador e Claim Flag",
+                Itens = L(I(378, 2), I(371, 6), I(1091, 4), I(6039, 4), I(6957, 2), I(4744, 2), I(458), I(28), I(4995)) },
             // COMANDANTE
             new Kit { Nome = "comandante1", Titulo = "Comandante", Permissao = PComandante, Espera = 1800,
-                Descricao = "Sniper do mercado negro com luneta 8x e municao",
-                Itens = L(I(4009), I(4010, 3), I(6395), I(4077), I(4414, 2)) },
+                Descricao = "Monarch anti-material com luneta Javelin 8x, roupa ghillie completa, Romeo e Alicepack militar",
+                Itens = L(I(4738), I(4740, 4), I(6909), I(4002), I(4004), I(6055), I(4520), I(4118, 3), I(4419, 2), I(4407, 5)) },
             new Kit { Nome = "comandante2", Titulo = "Comandante", Permissao = PComandante, Espera = 1800,
-                Descricao = "Umbra com supressor, mochila grande e estimulantes",
-                Itens = L(I(4207), I(4820, 4), I(4532), I(6055), I(6269, 2), I(4414)) },
+                Descricao = "Metralhadora Eotens com 3 cintos, farda militar avancada, colete blindado, capacete e Alicepack",
+                Itens = L(I(6096), I(6108, 3), I(6225), I(6226), I(7085), I(4060), I(6055), I(4119), I(4118, 2), I(6268, 2), I(4407, 5)) },
             new Kit { Nome = "zonaquente", Titulo = "Zona Quente", Permissao = "vip.zonaquente," + PComandante, Espera = 3600,
-                Descricao = "Pra entrar na radiacao: anti-radiacao, estimulantes e medkits",
-                Itens = L(I(4812, 2), I(4021), I(6268), I(4414, 3)) },
-            // MARECHAL (pacote próprio, R$ 45: tag vermelha [MARECHAL], 5 homes e este kit de 1 em 1 hora)
-            new Kit { Nome = "marechal", Titulo = "Marechal", Permissao = "vip.marechal", Espera = 3600,
-                Descricao = "3 sentinelas CIWS, roupa de mercenario avancada, Alicepack de mercenario preta e Alice Rig preto",
-                Itens = L(I(6527, 3), I(6227), I(6228), I(6057), I(4079)) },
+                Descricao = "Pra entrar na radiacao: roupa anti-radiacao completa, 3 estimulantes purificadores e curativos",
+                Itens = L(I(4185), I(4186), I(4202), I(7018, 3), I(6268, 2), I(4408, 3)) },
+            // MARECHAL (R$ 45: tag vermelha [MARECHAL], 5 homes e este kit de 1 em 1 hora; o DZ Supremo também libera)
+            new Kit { Nome = "marechal", Titulo = "Marechal", Permissao = "vip.marechal,vip.supremo", Espera = 3600,
+                Descricao = "3 sentinelas CIWS com a arma e municao, gerador, roupa de mercenario avancada, Alicepack de mercenario preta e Alice Rig preto",
+                Itens = L(I(6527, 3), I(6528, 3), I(4426, 6), I(458), I(28, 2), I(6227), I(6228), I(4080), I(6057), I(4079)) },
             // especial
             new Kit { Nome = "raid", Titulo = "Raid", Permissao = "vip.raid,vip.supremo", Espera = 86400,
-                Descricao = "Explosivos pra raid",
-                Itens = L(I(4091, 3), I(6064, 2)) },
+                Descricao = "Explosivos pra raid: 5 cargas de demolicao com detonador e 3 cargas de arrombamento",
+                Itens = L(I(6020, 5), I(4091), I(6023, 3)) },
         };
 
         static List<Kit> KitsPadrao() => new List<Kit>
